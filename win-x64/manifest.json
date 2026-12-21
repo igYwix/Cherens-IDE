@@ -1,0 +1,101 @@
+{
+    "version":  "0.8.0",
+    "platform":  "win-x64",
+    "files":  [
+                  {
+                      "path":  "Cheren.deps.json",
+                      "sha1":  "C006143EBF2256A071954F4B29402DF40269A2AB",
+                      "size":  4203
+                  },
+                  {
+                      "path":  "Cheren.dll",
+                      "sha1":  "C355C5C6878D20B6AA314FA6B5E86DD36ED8FDD5",
+                      "size":  6690816
+                  },
+                  {
+                      "path":  "Cheren.exe",
+                      "sha1":  "0ECBCDC277B0EF260FC328C1134B2466DB531434",
+                      "size":  266240
+                  },
+                  {
+                      "path":  "cheren.ico",
+                      "sha1":  "87F9F402603F28093F64FB22EDB55B3DC4A57717",
+                      "size":  114071
+                  },
+                  {
+                      "path":  "Cheren.runtimeconfig.json",
+                      "sha1":  "03B9744E89327431A619505A7C72FD497783D884",
+                      "size":  340
+                  },
+                  {
+                      "path":  "CherenSetup.exe",
+                      "sha1":  "3AF89CDD05D33D6277BF219B4C536758ECB70C85",
+                      "size":  20989551
+                  },
+                  {
+                      "path":  "feed/Nelian.Forms.0.8.0.nupkg",
+                      "sha1":  "382705459B09AC5057226681952A5B6865096637",
+                      "size":  214473
+                  },
+                  {
+                      "path":  "Microsoft.CodeAnalysis.CSharp.dll",
+                      "sha1":  "A424EEEDA0832AD33E179B5475C8C6B1A9F2511A",
+                      "size":  6501536
+                  },
+                  {
+                      "path":  "Microsoft.CodeAnalysis.dll",
+                      "sha1":  "0619E35601E2BF94A9565E0A94466B5A3B678613",
+                      "size":  2895520
+                  },
+                  {
+                      "path":  "Nelian.Forms.Design.dll",
+                      "sha1":  "1C252F3E02BF865C3324B95EC79B1B2308638D76",
+                      "size":  99328
+                  },
+                  {
+                      "path":  "Nelian.Forms.Design.xml",
+                      "sha1":  "5AC80FC710E3454FA6F86F466EA659A79A4D5105",
+                      "size":  17448
+                  },
+                  {
+                      "path":  "Nelian.Forms.dll",
+                      "sha1":  "F6CDDC9E701A9D6915DB8CB9B16AE83B3CBA5964",
+                      "size":  450048
+                  },
+                  {
+                      "path":  "Nelian.Forms.Generator.dll",
+                      "sha1":  "835B8B0FE767E9FC9BD57B55A28C9CF0EF4FA49E",
+                      "size":  58368
+                  },
+                  {
+                      "path":  "Nelian.Forms.xml",
+                      "sha1":  "89D309507EB01F6AC2F0F9AD7012FDC4970E9162",
+                      "size":  86548
+                  },
+                  {
+                      "path":  "Photino.Native.dll",
+                      "sha1":  "444142C8D8237782C64C43EE0D6B60ED008C7BC3",
+                      "size":  309248
+                  },
+                  {
+                      "path":  "Photino.NET.dll",
+                      "sha1":  "BB004B65011ECAAE21593E9B3E5C38FED439E0F6",
+                      "size":  77824
+                  },
+                  {
+                      "path":  "tr/Microsoft.CodeAnalysis.CSharp.resources.dll",
+                      "sha1":  "17504BF3FE3A9F39DB5B927FD023E664E972CB57",
+                      "size":  429216
+                  },
+                  {
+                      "path":  "tr/Microsoft.CodeAnalysis.resources.dll",
+                      "sha1":  "218BEE2352F1B1BFC55404AFD6CB85FCB5B0F090",
+                      "size":  46752
+                  },
+                  {
+                      "path":  "WebView2Loader.dll",
+                      "sha1":  "39D44B999C1D89C36136804A373D4D427BC7D679",
+                      "size":  165968
+                  }
+              ]
+}

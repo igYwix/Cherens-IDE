@@ -1,0 +1,242 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Nelian.Forms.Design</name>
+    </assembly>
+    <members>
+        <member name="T:Nelian.Forms.Design.CodeMethod">
+            <summary>A method of the form's partial class, as written in the code file.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.CodeMethod.#ctor(System.String,System.Int32,System.Int32,System.Collections.Generic.IReadOnlyList{System.String},System.String,System.Boolean)">
+            <summary>A method of the form's partial class, as written in the code file.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Design.CodeInspector">
+            <summary>
+            Syntax-only look at the user's partial class (no build needed), so a designer can show missing and
+            unbound handlers while the user works. The generator does the exact, semantic check at build time.
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.CodeInspector.Methods(System.String,System.String)">
+            <summary>Methods of the class in one source file; empty if the class is not there.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.CodeInspector.MethodsInFolder(System.String,System.String)">
+            <summary>Methods in every .cs file of a folder (partial classes may be split).</summary>
+        </member>
+        <member name="T:Nelian.Forms.Design.EditorLauncher">
+            <summary>
+            Opens a file at a line in the user's editor. Order: the editor asked for, NFORMS_EDITOR
+            (a template such as "subl {file}:{line}:{col}"), then VS Code, Rider, Visual Studio.
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.EditorLauncher.Open(System.String,System.Int32,System.Int32,System.String)">
+            <returns>The editor that was started, or null if none could be found.</returns>
+        </member>
+        <member name="M:Nelian.Forms.Design.EditorLauncher.Which(System.String)">
+            <summary>Full path of a command on PATH (with PATHEXT on Windows).</summary>
+        </member>
+        <member name="T:Nelian.Forms.Design.BindResult">
+            <summary>Result of a double-click: what was bound and where the editor should go.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.BindResult.#ctor(System.String,System.String,System.String,System.String,System.String,System.Int32,System.Int32,System.Boolean,System.Boolean,System.Boolean)">
+            <summary>Result of a double-click: what was bound and where the editor should go.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Design.EventBinder">
+            <summary>
+            The designer's double-click, as one operation:
+            1. the event gets a handler name in the schema (an existing binding is reused),
+            2. the partial class gets an empty handler if it has none (nothing else is touched),
+            3. the caller gets file/line/column for the editor.
+            The generator picks up both files on the next build.
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.EventBinder.Bind(System.String,System.String,System.String,System.String,System.String,System.Boolean)">
+            <param name="schemaPath">The *.pui.json file.</param>
+            <param name="controlId">Control id, or "Form" for Load/Shown/Closing.</param>
+            <param name="evt">Event name; null = the control type's default event (Click, TextChanged...).</param>
+            <param name="handler">Handler name; null = keep the bound one or pick one (btnLogin + Click = OnLoginClick).</param>
+            <param name="codePath">The partial class file; null = Name.cs next to the schema, or any .cs there declaring the class.</param>
+            <param name="async">Create the stub as 'async Task' (not for Closing).</param>
+        </member>
+        <member name="M:Nelian.Forms.Design.EventBinder.SuggestHandler(System.String,System.String,System.String)">
+            <summary>The name Bind would pick: the bound one, else On + id stem + event, unique in the schema.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.EventBinder.DefaultEvent(System.String,System.Collections.Generic.IReadOnlyList{System.String})">
+            <summary>The event a designer binds on double-click, as WinForms does (Button = Click, TextBox = TextChanged).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.EventBinder.FindCodeFile(System.String,System.String)">
+            <summary>Name.cs next to Name.pui.json, else a .cs in the same folder that declares the class.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Design.FormScaffold">
+            <summary>New form files: Name.pui.json + Name.cs.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.FormScaffold.CreateUserControl(System.String,System.String)">
+            <summary>New user control files: Name.pui.json ("userControl") + Name.cs.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.FormScaffold.CodeFile(System.String,System.String,System.String)">
+            <summary>The user's half of the form. <paramref name="members"/> (indented by 4) goes inside the class.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Design.ProjectScaffold">
+            <summary>A new Nelian.Forms app: project file, Program.cs, a first form, assets folder.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Design.ProjectScaffold.CurrentVersion">
+            <summary>The Nelian.Forms version this tool belongs to (the one new projects reference).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.ProjectScaffold.Validate(System.String)">
+            <summary>Why a project name is unusable, or null. Names become the folder, the .csproj and the namespace.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.ProjectScaffold.WriteNugetConfig(System.String,System.String)">
+            <summary>nuget.config with the package folder/URL (plus nuget.org) so the project restores Nelian.Forms.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.ProjectScaffold.DefaultSource">
+            <summary>A folder that holds Nelian.Forms packages: NELIAN_FORMS_FEED, else a "feed" folder above the tool, else none.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Design.SchemaIssue">
+            <summary>One schema problem, with a 1-based position.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.SchemaIssue.#ctor(System.String,System.String,System.String,System.Int32,System.Int32,System.Int32,System.Int32)">
+            <summary>One schema problem, with a 1-based position.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.SchemaIssue.Format(System.String)">
+            <summary>MSBuild/VS Code format: file(line,col): error NUI006: message</summary>
+        </member>
+        <member name="T:Nelian.Forms.Design.SchemaSummary">
+            <summary>What a schema describes, for tools (Cheren IDE's control tree, the CLI).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.SchemaSummary.#ctor(System.String,System.Collections.Generic.IReadOnlyList{System.ValueTuple{System.String,System.String}},System.Collections.Generic.IReadOnlyList{System.ValueTuple{System.String,System.String,System.String}},System.Collections.Generic.IReadOnlyList{Nelian.Forms.Design.SchemaIssue},System.Boolean)">
+            <summary>What a schema describes, for tools (Cheren IDE's control tree, the CLI).</summary>
+        </member>
+        <member name="T:Nelian.Forms.Design.ControlTypeInfo">
+            <summary>A control type as tools see it (toolbox, inspector).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.ControlTypeInfo.#ctor(System.String,System.Boolean,System.Collections.Generic.IReadOnlyList{System.String},System.String,System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{System.String},System.Boolean)">
+            <summary>A control type as tools see it (toolbox, inspector).</summary>
+        </member>
+        <member name="T:Nelian.Forms.Design.SchemaCatalog">
+            <summary>Everything a designer needs to know about the schema vocabulary.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.SchemaCatalog.#ctor(System.Collections.Generic.IReadOnlyList{Nelian.Forms.Design.ControlTypeInfo},System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{System.String},Nelian.Forms.Design.ControlTypeInfo,System.Collections.Generic.IReadOnlyList{System.String})">
+            <summary>Everything a designer needs to know about the schema vocabulary.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Design.SchemaCheck">
+            <summary>The same rules the build uses (the generator links the same source).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.SchemaCheck.Run(System.String,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String})">
+            <param name="schemaText">The *.pui.json text.</param>
+            <param name="userControls">The project's user controls (UserControlIndex), so forms may place them.</param>
+        </member>
+        <member name="M:Nelian.Forms.Design.SchemaCheck.EventsOf(System.String)">
+            <summary>Events a control type supports ("Form" for the form itself); null for an unknown type.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Design.LineMap">
+            <summary>Offset to 1-based line/column.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Design.SchemaEditor">
+            <summary>
+            Small, layout-preserving edits to a *.pui.json: the text is changed only where needed, so a
+            hand-formatted schema keeps its formatting and diffs stay one line long.
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.SchemaEditor.GetHandler(System.String,System.String,System.String)">
+            <summary>The handler bound to an event, or null.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.SchemaEditor.GetControlType(System.String,System.String)">
+            <summary>The control's type ("Form" for the form), or null if there is no such control.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.SchemaEditor.SetHandler(System.String,System.String,System.String,System.String)">
+            <summary>Adds <c>"evt": "handler"</c> to the control (or the form). Returns the new text.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.SchemaEditor.Handlers(System.String)">
+            <summary>All handler names in use (for unique naming).</summary>
+        </member>
+        <member name="T:Nelian.Forms.Design.StubResult">
+            <summary>Where a handler is (or was put): 1-based line/column of the first statement position.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.StubResult.#ctor(System.String,System.Int32,System.Int32,System.Boolean,System.Boolean)">
+            <summary>Where a handler is (or was put): 1-based line/column of the first statement position.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Design.StubWriter">
+            <summary>
+            Adds an empty handler method to the user's partial class when it is missing. Existing code is
+            never changed or removed; the only edits are the new method and, if needed, a using directive.
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.StubWriter.Find(System.String,System.String,System.String)">
+            <summary>The handler's position if the class already declares it.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.StubWriter.DeclaresClass(System.String,System.String)">
+            <summary>True if the source declares the class (in its namespace).</summary>
+        </member>
+        <member name="T:Nelian.Forms.Design.UserControlIndex">
+            <summary>
+            The user controls of a project ("userControl" schemas), by simple and full class name, as the
+            generator sees them: a form may place { "type": "ProfileCard" } or the full name.
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.UserControlIndex.ForSchema(System.String)">
+            <summary>The user controls of the project that owns the schema (nearest .csproj folder, else the schema's folder).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.UserControlIndex.Scan(System.String)">
+            <summary>Simple and full name -> full name. A simple name used twice (two namespaces) is left out.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Design.UserControlIndex.List(System.String)">
+            <summary>Every user control schema under dir: (class name, full name, file).</summary>
+        </member>
+        <member name="T:Nelian.Forms.Schema.JsonReader">
+            <summary>Strict JSON (RFC 8259) plus // and /* */ comments, which hand-edited schemas tend to grow.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Schema.ControlKind.Events">
+            <summary>Its own events plus, for on-screen controls, the mouse and key events every control has.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Schema.ControlKind.OwnEvents">
+            <summary>The events that are this control's own (the double-click default is one of these).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Schema.ControlKind.CommonEvents">
+            <summary>False for items drawn by their parent (menu items, nav items): no mouse/key events of their own.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Schema.ControlKind.Children">
+            <summary>Only these child types are allowed (null = any visual control).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Schema.ControlKind.Parents">
+            <summary>Only allowed inside these container types (null = anywhere).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Schema.ControlKind.Visual">
+            <summary>False for components that have no on-screen control (Timer).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Schema.ControlKind.EventArgs">
+            <summary>Event-args type the handler may take (full name, without global::).</summary>
+        </member>
+        <member name="F:Nelian.Forms.Schema.Catalog.RootLook">
+            <summary>The appearance properties a form (and a user control's top level) takes.</summary>
+        </member>
+        <member name="F:Nelian.Forms.Schema.Catalog.CommonEvents">
+            <summary>Every on-screen control raises these (WinForms' Control events); sent only when handled.</summary>
+        </member>
+        <member name="F:Nelian.Forms.Schema.Catalog.UserControlProperties">
+            <summary>Top level of a user control's *.pui.json ("userControl" instead of "form").</summary>
+        </member>
+        <member name="F:Nelian.Forms.Schema.Catalog.UserControlKind">
+            <summary>How a user control is checked where a form (or another user control) uses it.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Schema.Ids">
+            <summary>Diagnostic ids. Keep in sync with docs/diagnostics.md.</summary>
+        </member>
+        <member name="F:Nelian.Forms.Schema.ControlInfo.UserControl">
+            <summary>For a user control instance: its C# class (full name); otherwise null.</summary>
+        </member>
+        <member name="F:Nelian.Forms.Schema.FormModel.IsUserControl">
+            <summary>The file describes a UserControl ("userControl": "NS.Name"), not a Form.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Schema.SchemaValidator.Validate(System.String,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String})">
+            <summary>
+            userControls: user controls of the project, simple name and full name -> full name, so a form can
+            place them ("type": "MyCard").
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.Schema.SchemaValidator.CheckLook(Nelian.Forms.Schema.FormModel,Nelian.Forms.Schema.JsonNode)">
+            <summary>Values of the appearance properties (where present).</summary>
+        </member>
+        <member name="T:Nelian.Forms.Schema.HandlerNaming">
+            <summary>Default handler names, as WinForms' designer would pick them: btnLogin + Click -> OnLoginClick.</summary>
+        </member>
+    </members>
+</doc>

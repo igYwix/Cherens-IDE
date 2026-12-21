@@ -1,0 +1,1397 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Nelian.Forms</name>
+    </assembly>
+    <members>
+        <member name="T:Nelian.Forms.Application">
+            <summary>Entry point, as in WinForms: <c>Application.Run(new LoginForm());</c> from a [STAThread] Main.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Application.DebugMode">
+            <summary>
+            Enables DevTools, the context menu and in-page error notices. Defaults to true for Debug builds of the
+            entry assembly, or when NELIAN_FORMS_DEBUG=1.
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.Application.Run(Nelian.Forms.Form)">
+            <summary>Shows the main form and runs the UI loop until it closes.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Application.Strings">
+            <summary>
+            Looks up "@key" texts in schemas and code ("text": "@Main.Home"). Return null for unknown keys
+            (the key is shown). "@@" starts a literal "@".
+            </summary>
+        </member>
+        <member name="P:Nelian.Forms.Application.Language">
+            <summary>Current UI language (informational; set it, then the provider answers in that language).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Application.Translate(System.String)">
+            <summary>A text with "@key" resolved through <see cref="P:Nelian.Forms.Application.Strings"/>.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Application.StringsFor(System.Text.Json.Nodes.JsonNode,System.Text.Json.Nodes.JsonNode)">
+            <summary>Every "@key" used by a schema (and values set from code), resolved, for the page.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Application.MapFolder(System.String,System.String)">
+            <summary>
+            Serves a folder to the forms' pages under a prefix: MapFolder("user", dataDir) makes
+            "user/wallpaper.png" usable as an image or HtmlView source. The app folder is always served.
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.Application.MappedFile(System.String)">
+            <summary>A mapped file for a served path, or null.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Application.OpenForms">
+            <summary>All forms with an open window, main form first.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Application.Exit">
+            <summary>
+            Closes every open form, as WinForms' Application.Exit: each form's Closing runs first and if any
+            handler sets <c>e.Cancel</c>, nothing closes. Otherwise owned windows close, then the main form,
+            and <see cref="M:Nelian.Forms.Application.Run(Nelian.Forms.Form)"/> returns. Safe to call from any thread.
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.Application.TryExit">
+            <summary>Like <see cref="M:Nelian.Forms.Application.Exit"/>; returns false when a Closing handler cancelled (UI thread only).</summary>
+        </member>
+        <member name="T:Nelian.Forms.Clipboard">
+            <summary>
+            The system clipboard's text, like WinForms' Clipboard. Windows: Win32. macOS: pbcopy/pbpaste.
+            Linux: wl-copy/wl-paste (Wayland) or xclip/xsel (X11) when installed.
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.Clipboard.GetText">
+            <summary>The clipboard's text ("" when it holds none or no clipboard tool is available).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Clipboard.Run(System.String,System.String,System.String)">
+            <returns>stdout, or null when the tool is missing or failed.</returns>
+        </member>
+        <member name="T:Nelian.Forms.Control">
+            <summary>
+            A control placed in a *.pui.json schema. The generator creates one field per control in the form's
+            partial class; setting a property updates the page, and values the user types come back here.
+            Properties may be set from any thread.
+            </summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.Id">
+            <summary>The control's id in the schema (also its field name).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.PageId">
+            <summary>Its id in the page: Id, or "card1.lblTitle" for a control inside the user control card1.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.Owner">
+            <summary>The user control whose schema declares this control (its handlers run there); null in a form.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.Tag">
+            <summary>Your own data (never sent to the page).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.Controls">
+            <summary>Its child controls (containers); Add/Remove change the page while the form runs.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.Remove">
+            <summary>Removes it from its form (WinForms: Parent.Controls.Remove(this)).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.BackColor">
+            <summary>CSS colour ("#1e1e1e", "rgb(...)", "transparent"); null = the designer's "backColor", or the theme's.</summary>
+            <remarks>Set from code it goes into the inline style (over the designer's value and any background image's colour).</remarks>
+        </member>
+        <member name="P:Nelian.Forms.Control.ForeColor">
+            <summary>Text colour; null = the designer's "foreColor", or the theme's.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.BackgroundImage">
+            <summary>Image path or URL drawn behind the control ("assets/bg.png"); see <see cref="P:Nelian.Forms.Control.BackgroundImageLayout"/>.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.BackgroundImageLayout">
+            <summary>How the background image is drawn (WinForms' ImageLayout; default Tile).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.Font">
+            <summary>The designer's font (family, size, bold, italic...); null = the theme's. FontSize/FontBold/FontFamily set inline styles over it.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.BorderStyle">
+            <summary>Border: Default (the control's own), None, FixedSingle or Fixed3D.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.BorderColor">
+            <summary>CSS colour of the border; null = the control's own.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.TextAlign">
+            <summary>"left", "center" or "right" (Button's default is center).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.Padding">
+            <summary>Inner space: "12px", "8px 16px", or a number (px).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.Opacity">
+            <summary>0 (invisible) .. 1 (opaque).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.FontSize">
+            <summary>Font size in px (0 = the theme's) and weight.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.Cursor">
+            <summary>"default", "pointer" (hand), "text", "move", "wait", "not-allowed"...</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.ToDefinition(System.String)">
+            <summary>Its schema definition for a control created in code: id, type and the values set so far.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.TypeName">
+            <summary>Schema type name ("Button", "TextBox"...).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.Form">
+            <summary>The form this control belongs to.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.AllowDrop">
+            <summary>Accept files and text dropped on it (then DragDrop is raised).</summary>
+        </member>
+        <member name="E:Nelian.Forms.Control.DragDrop">
+            <summary>Files or text were dropped on it (needs AllowDrop).</summary>
+        </member>
+        <member name="E:Nelian.Forms.Control.Validating">
+            <summary>When the focus leaves the control; set e.Cancel to keep it there (WinForms validation).</summary>
+        </member>
+        <member name="E:Nelian.Forms.Control.Validated">
+            <summary>After Validating was not cancelled.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.Listens">
+            <summary>Events subscribed in C# (the page sends these even without a schema handler).</summary>
+        </member>
+        <member name="E:Nelian.Forms.Control.MouseMove">
+            <summary>At most once per frame while the pointer moves over the control.</summary>
+        </member>
+        <member name="E:Nelian.Forms.Control.KeyDown">
+            <summary>A key pressed while this control (or a part of it) has focus. The page has already handled the key.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.CommonArgs(System.String,System.Text.Json.JsonElement,System.Threading.CancellationToken)">
+            <summary>Args for the events every control has; null for the control's own events.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.RaiseCommon(System.String,Nelian.Forms.UiEventArgs)">
+            <summary>Raises a common event; false when evt is one of the control's own.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.ParentId">
+            <summary>Id of the container this control is in (null = the form), from the schema.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.Parent">
+            <summary>The container this control is in, or null for the form.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.Dock">
+            <summary>Docking: "none", "top", "bottom", "left", "right", "fill" (WinForms Dock).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.Anchor">
+            <summary>Edges it stays attached to when its container grows, e.g. "top,left,right" (WinForms Anchor).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.TranslatesText">
+            <summary>User input (TextBox) is never treated as an "@key".</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.Text">
+            <summary>The text; "@key" values come back translated (see Application.Strings).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.Width">
+            <summary>Design width; NaN when the control sizes to its content.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.ClassName">
+            <summary>Extra CSS class names (space separated).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.SetStyle(System.String,System.String)">
+            <summary>Sets one inline CSS property, e.g. SetStyle("color", "#e81123").</summary>
+            <remarks>null restores the schema's value. Kept across hot reloads.</remarks>
+        </member>
+        <member name="M:Nelian.Forms.Control.Focus">
+            <summary>Moves keyboard focus to the control.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.Animate(System.String,System.Int32,System.Int32)">
+            <summary>Plays an animation preset (fadeIn, fadeUp, shake, pulse...).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.Set(System.String,System.String)">
+            <summary>Changes a property from code: stored here and sent to the page.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.SetJson(System.String,System.Text.Json.Nodes.JsonNode)">
+            <summary>Arrays and objects (items, rows, columns).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.SetQuiet(System.String,System.Text.Json.Nodes.JsonNode)">
+            <summary>Stores a value without telling the page (the page already has it, or will get it in a batch).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.FlushPending(System.String)">
+            <summary>A batched collection update not sent yet (Items, Rows): sent before any other change keeps the order.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.SetFromPage(System.String,System.Text.Json.Nodes.JsonNode)">
+            <summary>A value changed by the user in the page: stored, not echoed back.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Control.DataBindings">
+            <summary>Bindings to data objects (txt.DataBindings.Add("Text", person, "Name")).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.LoadDefaults(System.Text.Json.Nodes.JsonObject)">
+            <summary>Schema defaults (on construction and hot reload). Values changed by code win.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.OnDefaultsLoaded">
+            <summary>After schema values were (re)loaded: refresh cached views such as item collections.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.OnShown">
+            <summary>Called once the page shows the control (timers start here).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.OnFormClosed">
+            <summary>The form is closing (timers stop here).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.Snapshot">
+            <summary>Properties set by code (or typed by the user) since load, for the first render and hot reload.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.OnChangedByCode(System.String)">
+            <summary>Called after code changes a property (e.g. TextBox raises TextChanged like WinForms does).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.ApplyEventData(System.String,System.Text.Json.JsonElement)">
+            <summary>Copies event payload into properties before handlers run (typed text, checked state).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.CreateArgs(System.String,System.Text.Json.JsonElement,System.Threading.CancellationToken)">
+            <summary>Event args of a richer type for some events (TreeView's node); null = <see cref="T:Nelian.Forms.UiEventArgs"/>.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Control.RaiseEvent(System.String,Nelian.Forms.UiEventArgs)">
+            <summary>Raises the matching C# event (Click += ...). The schema handler is invoked separately.</summary>
+        </member>
+        <member name="T:Nelian.Forms.ControlCollection">
+            <summary>
+            Controls of a form or a container, like WinForms' Control.ControlCollection: Add/Remove create and
+            destroy controls at run time. A form's collection is keyed by every control's page id (all of them,
+            "card1.lblName" for controls inside a user control); a container's holds its direct children.
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.ControlCollection.Add(Nelian.Forms.Control,System.Int32)">
+            <summary>Adds a control (new Button("btnSave") { Text = "Save", X = 16, Y = 16 }) at the end, or at index.</summary>
+        </member>
+        <member name="M:Nelian.Forms.ControlCollection.Remove(Nelian.Forms.Control)">
+            <summary>Removes the control (and what it contains) from the form and the page.</summary>
+        </member>
+        <member name="M:Nelian.Forms.ControlCollection.Clear">
+            <summary>Removes the controls added here (all of a container's children).</summary>
+        </member>
+        <member name="T:Nelian.Forms.Panel">
+            <summary>A container; children are positioned relative to it.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Panel.Surface">
+            <summary>"card" (default: raised surface), "none" (transparent).</summary>
+        </member>
+        <member name="T:Nelian.Forms.Label">
+            <summary>Text. Variants: "body" (default), "title", "subtitle", "caption".</summary>
+        </member>
+        <member name="T:Nelian.Forms.Button">
+            <summary>A push button. Variants: "default", "accent", "subtle".</summary>
+        </member>
+        <member name="P:Nelian.Forms.Button.Image">
+            <summary>A picture at its own size beside the text ("assets/save.png"; WinForms Button.Image).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Button.ImageAlign">
+            <summary>Where the image is: "left" of the text (default), "right", "top" or "bottom".</summary>
+        </member>
+        <member name="P:Nelian.Forms.Button.Icon">
+            <summary>A Segoe glyph ("\uE710") or an image URL / data: URI shown before the text (WinForms Button.Image).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Button.IconSize">
+            <summary>Icon size in px (default 16).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Button.DialogResult">
+            <summary>Clicking it closes a modal form with this result (WinForms Button.DialogResult).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Button.PerformClick">
+            <summary>Raises Click as if the user clicked (handlers included).</summary>
+        </member>
+        <member name="T:Nelian.Forms.TextBox">
+            <summary>Single-line text input. <see cref="P:Nelian.Forms.Control.Text"/> always holds what the user typed.</summary>
+        </member>
+        <member name="P:Nelian.Forms.TextBox.MaxLength">
+            <summary>0 = no limit.</summary>
+        </member>
+        <member name="P:Nelian.Forms.TextBox.Multiline">
+            <summary>Several lines (Enter = new line; Ctrl+Enter raises Submit).</summary>
+        </member>
+        <member name="E:Nelian.Forms.TextBox.Enter">
+            <summary>Got keyboard focus.</summary>
+        </member>
+        <member name="E:Nelian.Forms.TextBox.Leave">
+            <summary>Lost keyboard focus.</summary>
+        </member>
+        <member name="E:Nelian.Forms.TextBox.TextChanged">
+            <summary>Raised for every change, typed or set from code (as in WinForms).</summary>
+        </member>
+        <member name="E:Nelian.Forms.TextBox.Submit">
+            <summary>Enter pressed in the box.</summary>
+        </member>
+        <member name="T:Nelian.Forms.CheckBox">
+            <summary>A check box with a label (<see cref="P:Nelian.Forms.Control.Text"/>).</summary>
+        </member>
+        <member name="E:Nelian.Forms.CheckBox.CheckedChanged">
+            <summary>Raised for every change, clicked or set from code.</summary>
+        </member>
+        <member name="T:Nelian.Forms.ItemCollection">
+            <summary>A list that tells its control when it changes (ComboBox/ListBox items).</summary>
+        </member>
+        <member name="M:Nelian.Forms.ItemCollection.Reset(System.Collections.Generic.IEnumerable{System.String})">
+            <summary>Replaces everything in one update.</summary>
+        </member>
+        <member name="T:Nelian.Forms.ListControl">
+            <summary>Base for controls with a list of text items.</summary>
+        </member>
+        <member name="P:Nelian.Forms.ListControl.SelectedIndex">
+            <summary>-1 when nothing is selected.</summary>
+        </member>
+        <member name="P:Nelian.Forms.ListControl.DataSource">
+            <summary>A list of objects (List, ObservableCollection, BindingList, DataTable); Items shows DisplayMember of each.</summary>
+        </member>
+        <member name="P:Nelian.Forms.ListControl.DisplayMember">
+            <summary>Property shown in the list (null = ToString()).</summary>
+        </member>
+        <member name="P:Nelian.Forms.ListControl.ValueMember">
+            <summary>Property used as SelectedValue.</summary>
+        </member>
+        <member name="P:Nelian.Forms.ListControl.SelectedDataItem">
+            <summary>The selected object of the DataSource (null without one).</summary>
+        </member>
+        <member name="P:Nelian.Forms.ListControl.SelectedValue">
+            <summary>ValueMember of the selected object; setting selects the first object with that value.</summary>
+        </member>
+        <member name="T:Nelian.Forms.GroupBox">
+            <summary>A titled frame around other controls (<see cref="P:Nelian.Forms.Control.Text"/> is the title).</summary>
+        </member>
+        <member name="T:Nelian.Forms.TabControl">
+            <summary>Pages with tabs. Children are <see cref="T:Nelian.Forms.TabPage"/>s.</summary>
+        </member>
+        <member name="P:Nelian.Forms.TabControl.Transition">
+            <summary>Animation when another page is shown: "none" (default), "fade", "slide", "drill".</summary>
+        </member>
+        <member name="P:Nelian.Forms.TabControl.TabPages">
+            <summary>The pages, in order.</summary>
+        </member>
+        <member name="T:Nelian.Forms.TabPage">
+            <summary>One page of a <see cref="T:Nelian.Forms.TabControl"/>; <see cref="P:Nelian.Forms.Control.Text"/> is the tab's title.</summary>
+        </member>
+        <member name="P:Nelian.Forms.TabPage.Order">
+            <summary>Position among its TabControl's pages (from the schema).</summary>
+        </member>
+        <member name="E:Nelian.Forms.TabPage.Enter">
+            <summary>The page became the selected one.</summary>
+        </member>
+        <member name="T:Nelian.Forms.LinkLabel">
+            <summary>Text that looks and acts like a link (no navigation: handle LinkClicked).</summary>
+        </member>
+        <member name="T:Nelian.Forms.RadioButton">
+            <summary>One choice of a group (same parent container, or the same <see cref="P:Nelian.Forms.RadioButton.Group"/> name).</summary>
+        </member>
+        <member name="P:Nelian.Forms.RadioButton.Group">
+            <summary>Group name; empty = all radio buttons in the same container form one group.</summary>
+        </member>
+        <member name="T:Nelian.Forms.ComboBox">
+            <summary>A drop-down list (WinForms ComboBox with DropDownList style).</summary>
+        </member>
+        <member name="T:Nelian.Forms.ListBox">
+            <summary>A list of items; optionally several can be selected.</summary>
+        </member>
+        <member name="T:Nelian.Forms.NumericUpDown">
+            <summary>A number box with up/down buttons.</summary>
+        </member>
+        <member name="T:Nelian.Forms.TrackBar">
+            <summary>A slider (WinForms TrackBar).</summary>
+        </member>
+        <member name="T:Nelian.Forms.DateTimePicker">
+            <summary>Date and/or time input. Format: "date" (default), "time", "datetime".</summary>
+        </member>
+        <member name="P:Nelian.Forms.DateTimePicker.Value">
+            <summary>The chosen value; null when the box is empty.</summary>
+        </member>
+        <member name="P:Nelian.Forms.ProgressBar.Marquee">
+            <summary>Moving bar for work of unknown length (WinForms ProgressBarStyle.Marquee).</summary>
+        </member>
+        <member name="T:Nelian.Forms.PictureBox">
+            <summary>An image. SizeMode: "zoom" (fit, default), "stretch", "cover", "center", "normal".</summary>
+        </member>
+        <member name="P:Nelian.Forms.PictureBox.Image">
+            <summary>Path relative to the app folder (copy it to the output), or an https:// / data: URL.</summary>
+        </member>
+        <member name="M:Nelian.Forms.PictureBox.SetImage(System.Byte[],System.String)">
+            <summary>Shows image bytes (PNG, JPEG, GIF, WebP, SVG).</summary>
+        </member>
+        <member name="T:Nelian.Forms.DataGrid">
+            <summary>A read-only table: columns from the schema (or code), rows from code.</summary>
+        </member>
+        <member name="P:Nelian.Forms.DataGrid.Columns">
+            <summary>Column headers. Setting replaces the columns (and keeps the rows).</summary>
+        </member>
+        <member name="P:Nelian.Forms.DataGrid.SelectedRows">
+            <summary>Selected row indexes (first = current row).</summary>
+        </member>
+        <member name="E:Nelian.Forms.DataGrid.CellValueChanged">
+            <summary>After the user edited a cell ("readOnly": false). With a DataSource the object's property is already updated.</summary>
+        </member>
+        <member name="P:Nelian.Forms.DataGrid.ReadOnly">
+            <summary>False: cells can be edited (double-click, F2; check boxes with one click). Default true.</summary>
+        </member>
+        <member name="P:Nelian.Forms.DataGrid.AutoGenerateColumns">
+            <summary>Make columns from the objects' properties when DataSource is set (default true).</summary>
+        </member>
+        <member name="P:Nelian.Forms.DataGrid.DataSource">
+            <summary>
+            Objects as rows (List, ObservableCollection, BindingList, DataTable). Columns come from their public
+            properties, or from schema columns with "property". The grid follows collection and item changes.
+            </summary>
+        </member>
+        <member name="P:Nelian.Forms.DataGrid.SelectedDataItem">
+            <summary>The object behind the current row (DataSource set).</summary>
+        </member>
+        <member name="M:Nelian.Forms.DataGridRowCollection.Add(System.Object[])">
+            <summary>Adds a row; values are shown with ToString() (bool as a check mark). Returns its index.</summary>
+        </member>
+        <member name="M:Nelian.Forms.DataGridRowCollection.SetQuiet(System.Int32,System.Int32,System.Object)">
+            <summary>A cell the page already shows (user edit): no message back.</summary>
+        </member>
+        <member name="M:Nelian.Forms.DataGridRowCollection.SetCell(System.Int32,System.Int32,System.Object)">
+            <summary>Replaces one cell.</summary>
+        </member>
+        <member name="T:Nelian.Forms.MenuStrip">
+            <summary>The form's menu bar; children are <see cref="T:Nelian.Forms.MenuItem"/>s. Docks to the top.</summary>
+        </member>
+        <member name="T:Nelian.Forms.MenuItem">
+            <summary>A menu command or submenu. Shortcut like "Ctrl+S" also works while the menu is closed.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Timer">
+            <summary>Raises Tick every <see cref="P:Nelian.Forms.Timer.Interval"/> ms on the UI thread while enabled.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Timer.Enabled">
+            <summary>Running (WinForms Timer.Enabled; false unless the schema says "enabled": true).</summary>
+        </member>
+        <member name="T:Nelian.Forms.LayoutPanel">
+            <summary>Base of containers that lay children out themselves (children ignore x/y/anchor).</summary>
+        </member>
+        <member name="P:Nelian.Forms.LayoutPanel.Spacing">
+            <summary>Gap between children (px).</summary>
+        </member>
+        <member name="P:Nelian.Forms.LayoutPanel.AutoScroll">
+            <summary>Scroll bars when children don't fit (WinForms AutoScroll).</summary>
+        </member>
+        <member name="T:Nelian.Forms.StackPanel">
+            <summary>Children one after another, vertically (default) or horizontally.</summary>
+        </member>
+        <member name="P:Nelian.Forms.StackPanel.Orientation">
+            <summary>"vertical" or "horizontal".</summary>
+        </member>
+        <member name="P:Nelian.Forms.StackPanel.Align">
+            <summary>Cross-axis alignment: "stretch" (default), "start", "center", "end".</summary>
+        </member>
+        <member name="T:Nelian.Forms.FlowLayoutPanel">
+            <summary>Children left to right, wrapping to the next line (WinForms FlowLayoutPanel).</summary>
+        </member>
+        <member name="T:Nelian.Forms.TableLayoutPanel">
+            <summary>A grid. Columns/rows use CSS track sizes ("200px 1fr"); children set column/row (0-based).</summary>
+        </member>
+        <member name="T:Nelian.Forms.SettingsCard">
+            <summary>
+            A settings row (WinUI SettingsCard): icon, <see cref="P:Nelian.Forms.Control.Text"/> as the header, a description,
+            and its children (the actual setting control) on the right.
+            </summary>
+        </member>
+        <member name="P:Nelian.Forms.SettingsCard.Icon">
+            <summary>A glyph (Segoe Fluent Icons / any character) or an image path.</summary>
+        </member>
+        <member name="P:Nelian.Forms.SettingsCard.Clickable">
+            <summary>The whole card is a button (shows a chevron, raises Click).</summary>
+        </member>
+        <member name="T:Nelian.Forms.ToggleSwitch">
+            <summary>An on/off switch (WinUI ToggleSwitch).</summary>
+        </member>
+        <member name="T:Nelian.Forms.ProgressRing">
+            <summary>A spinning busy indicator.</summary>
+        </member>
+        <member name="T:Nelian.Forms.InfoBar">
+            <summary>An inline message bar. Severity: "info", "success", "warning", "error".</summary>
+        </member>
+        <member name="M:Nelian.Forms.InfoBar.Show(System.String,System.String,System.String)">
+            <summary>Shows the bar with a message.</summary>
+        </member>
+        <member name="E:Nelian.Forms.InfoBar.Closed">
+            <summary>The user closed it (it is hidden already).</summary>
+        </member>
+        <member name="T:Nelian.Forms.HtmlMessageEventArgs">
+            <summary>A message from the page inside an <see cref="T:Nelian.Forms.HtmlView"/> (<c>nelian.post(value)</c>).</summary>
+        </member>
+        <member name="P:Nelian.Forms.HtmlMessageEventArgs.Message">
+            <summary>The value the page posted.</summary>
+        </member>
+        <member name="P:Nelian.Forms.HtmlMessageEventArgs.Text">
+            <summary>Message as a string ("" if it was not one).</summary>
+        </member>
+        <member name="T:Nelian.Forms.HtmlView">
+            <summary>
+            Your own HTML, CSS and JavaScript inside the form (a canvas, a video, an existing page). The page gets a
+            <c>nelian</c> object: <c>nelian.post(value)</c> raises <see cref="E:Nelian.Forms.HtmlView.Message"/>, <c>nelian.onMessage(fn)</c>
+            receives <see cref="M:Nelian.Forms.HtmlView.PostMessage(System.Object)"/>. <see cref="P:Nelian.Forms.HtmlView.Src"/> is a path in the app folder (or a mapped folder).
+            </summary>
+        </member>
+        <member name="P:Nelian.Forms.HtmlView.Html">
+            <summary>Inline HTML (used when <see cref="P:Nelian.Forms.HtmlView.Src"/> is empty).</summary>
+        </member>
+        <member name="P:Nelian.Forms.HtmlView.Src">
+            <summary>Page to load: "assets/skin.html", "user/page.html" (see Application.MapFolder) or https://.</summary>
+        </member>
+        <member name="E:Nelian.Forms.HtmlView.Loaded">
+            <summary>The page finished loading.</summary>
+        </member>
+        <member name="M:Nelian.Forms.HtmlView.PostMessage(System.Object)">
+            <summary>Sends a value to the page's <c>nelian.onMessage</c> handlers (serialised as JSON).</summary>
+        </member>
+        <member name="M:Nelian.Forms.HtmlView.Reload">
+            <summary>Reloads the page.</summary>
+        </member>
+        <member name="T:Nelian.Forms.WindowButtons">
+            <summary>Minimize / maximize / close buttons for a form with "titleBar": "custom".</summary>
+        </member>
+        <member name="T:Nelian.Forms.NavigationView">
+            <summary>A navigation rail / sidebar (WinUI NavigationView); children are <see cref="T:Nelian.Forms.NavigationItem"/>s.</summary>
+        </member>
+        <member name="P:Nelian.Forms.NavigationView.SelectedIndex">
+            <summary>Index among the items (footer items included, in schema order); -1 = none.</summary>
+        </member>
+        <member name="P:Nelian.Forms.NavigationView.Compact">
+            <summary>Rail look: icon over a small label (like the launcher's menu).</summary>
+        </member>
+        <member name="T:Nelian.Forms.NavigationItem">
+            <summary>One entry of a <see cref="T:Nelian.Forms.NavigationView"/>: icon (glyph or image path), text, optional badge.</summary>
+        </member>
+        <member name="P:Nelian.Forms.NavigationItem.Footer">
+            <summary>Shown at the bottom of the rail (settings, account...).</summary>
+        </member>
+        <member name="P:Nelian.Forms.NavigationItem.Badge">
+            <summary>Small counter / dot text ("" = none).</summary>
+        </member>
+        <member name="T:Nelian.Forms.ContextMenu">
+            <summary>
+            A right-click menu (component, children are MenuItems). Attach it with a control's "contextMenu": "id"
+            in the schema, or <see cref="M:Nelian.Forms.ContextMenu.Show(System.Nullable{System.Double},System.Nullable{System.Double})"/> it from code.
+            </summary>
+        </member>
+        <member name="E:Nelian.Forms.ContextMenu.Opening">
+            <summary>About to open; <see cref="P:Nelian.Forms.ContextMenu.SourceControl"/> is the control that was right-clicked.</summary>
+        </member>
+        <member name="P:Nelian.Forms.ContextMenu.SourceControl">
+            <summary>The control the menu was opened on (null when shown from code).</summary>
+        </member>
+        <member name="M:Nelian.Forms.ContextMenu.Show(System.Nullable{System.Double},System.Nullable{System.Double})">
+            <summary>Opens the menu at the mouse position (or the given client point).</summary>
+        </member>
+        <member name="T:Nelian.Forms.TreeNode">
+            <summary>A node of a <see cref="P:Nelian.Forms.TreeNode.TreeView"/>. Changes reach the page; <see cref="P:Nelian.Forms.TreeNode.Tag"/> stays in C#.</summary>
+        </member>
+        <member name="P:Nelian.Forms.TreeNode.Icon">
+            <summary>A Segoe Fluent glyph ("\uE8B7") or an image path / URL.</summary>
+        </member>
+        <member name="P:Nelian.Forms.TreeNode.Name">
+            <summary>Key for <see cref="M:Nelian.Forms.TreeNodeCollection.Find(System.String,System.Boolean)"/>.</summary>
+        </member>
+        <member name="P:Nelian.Forms.TreeNode.Tag">
+            <summary>Your own data; never sent to the page.</summary>
+        </member>
+        <member name="P:Nelian.Forms.TreeNode.FullPath">
+            <summary>Texts from the root, joined with the view's PathSeparator ("\").</summary>
+        </member>
+        <member name="M:Nelian.Forms.TreeNode.EnsureVisible">
+            <summary>Expands the parents so the node can be seen.</summary>
+        </member>
+        <member name="T:Nelian.Forms.TreeNodeCollection">
+            <summary>Child nodes of a node, or the root nodes of a <see cref="T:Nelian.Forms.TreeView"/>.</summary>
+        </member>
+        <member name="M:Nelian.Forms.TreeNodeCollection.Find(System.String,System.Boolean)">
+            <summary>Nodes whose <see cref="P:Nelian.Forms.TreeNode.Name"/> is key; searchAllChildren looks at every level.</summary>
+        </member>
+        <member name="P:Nelian.Forms.TreeViewEventArgs.Node">
+            <summary>The node the event is about (selected, double-clicked, expanded or collapsed).</summary>
+        </member>
+        <member name="T:Nelian.Forms.TreeView">
+            <summary>A hierarchy of nodes with expand/collapse, like WinForms' TreeView.</summary>
+        </member>
+        <member name="M:Nelian.Forms.TreeView.BeginUpdate">
+            <summary>Batch many changes into one page update.</summary>
+        </member>
+        <member name="P:Nelian.Forms.TreeView.AllNodes">
+            <summary>Every node, depth first.</summary>
+        </member>
+        <member name="T:Nelian.Forms.ColumnHeader">
+            <summary>A column of a <see cref="T:Nelian.Forms.ListView"/> in Details view.</summary>
+        </member>
+        <member name="T:Nelian.Forms.ListViewItem">
+            <summary>A row/tile of a <see cref="T:Nelian.Forms.ListView"/>: text, sub-items for the other columns, icon.</summary>
+        </member>
+        <member name="P:Nelian.Forms.ListViewItem.Icon">
+            <summary>A Segoe Fluent glyph or an image path / URL.</summary>
+        </member>
+        <member name="P:Nelian.Forms.ListViewItem.SubItems">
+            <summary>Texts for the second, third... columns.</summary>
+        </member>
+        <member name="P:Nelian.Forms.ListViewItem.Tag">
+            <summary>Your own data; never sent to the page.</summary>
+        </member>
+        <member name="M:Nelian.Forms.ListViewItemCollection.Add(System.String[])">
+            <summary>One row from cells: first = Text, the rest = SubItems. With an icon: Add(new ListViewItem(cells, icon)).</summary>
+        </member>
+        <member name="M:Nelian.Forms.ListViewItemCollection.Sort(System.Comparison{Nelian.Forms.ListViewItem})">
+            <summary>Sorts in place (e.g. on ColumnClick).</summary>
+        </member>
+        <member name="T:Nelian.Forms.ListView">
+            <summary>Items as a details table, a list or icon tiles, like WinForms' ListView.</summary>
+        </member>
+        <member name="P:Nelian.Forms.ListView.View">
+            <summary>"details", "list", "largeIcon" or "tile".</summary>
+        </member>
+        <member name="P:Nelian.Forms.ListView.SelectedItem">
+            <summary>The first selected item.</summary>
+        </member>
+        <member name="E:Nelian.Forms.ListView.ItemActivate">
+            <summary>Double-click or Enter on an item.</summary>
+        </member>
+        <member name="M:Nelian.Forms.ListView.BeforeChange">
+            <summary>Before the items move: remember which items are selected (selection follows items, not indexes).</summary>
+        </member>
+        <member name="T:Nelian.Forms.SplitContainer">
+            <summary>
+            Two panels with a movable splitter. orientation "vertical" (default, as in WinForms) = side by side,
+            "horizontal" = one above the other. Its two children are <see cref="T:Nelian.Forms.SplitterPanel"/>s.
+            </summary>
+        </member>
+        <member name="P:Nelian.Forms.SplitContainer.SplitterDistance">
+            <summary>Size of the first panel in pixels.</summary>
+        </member>
+        <member name="P:Nelian.Forms.SplitContainer.FixedPanel">
+            <summary>"none" (panels share a resize), "panel1" or "panel2" (keeps its size).</summary>
+        </member>
+        <member name="E:Nelian.Forms.SplitContainer.SplitterMoved">
+            <summary>After the user dragged the splitter.</summary>
+        </member>
+        <member name="T:Nelian.Forms.SplitterPanel">
+            <summary>One side of a <see cref="T:Nelian.Forms.SplitContainer"/>; holds controls like a Panel.</summary>
+        </member>
+        <member name="T:Nelian.Forms.ToolStrip">
+            <summary>A tool bar (docks to the top): ToolStripButtons, separators and any small control.</summary>
+        </member>
+        <member name="T:Nelian.Forms.StatusStrip">
+            <summary>A status bar (docks to the bottom): StatusLabels, a ProgressBar...</summary>
+        </member>
+        <member name="T:Nelian.Forms.ToolStripButton">
+            <summary>A tool bar button: icon and/or text; with CheckOnClick it toggles.</summary>
+        </member>
+        <member name="P:Nelian.Forms.ToolStripButton.DisplayStyle">
+            <summary>"icon", "text" or "iconAndText".</summary>
+        </member>
+        <member name="M:Nelian.Forms.ToolStripButton.PerformClick">
+            <summary>Clicks the button from code.</summary>
+        </member>
+        <member name="T:Nelian.Forms.StatusLabel">
+            <summary>Text (and icon) in a status bar; Spring takes the free space, pushing the rest to the right.</summary>
+        </member>
+        <member name="P:Nelian.Forms.ItemCheckEventArgs.NewValue">
+            <summary>The item's check state after the click.</summary>
+        </member>
+        <member name="T:Nelian.Forms.CheckedListBox">
+            <summary>A list whose items have check boxes (WinForms CheckedListBox).</summary>
+        </member>
+        <member name="E:Nelian.Forms.CheckedListBox.ItemCheck">
+            <summary>After the user checks or unchecks an item.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Mask">
+            <summary>
+            WinForms mask characters: 0 digit, 9 optional digit, # digit/sign/space, L letter, ? optional letter,
+            A letter or digit, a optional letter or digit, &amp; any character, C optional any; \ escapes; others are literals.
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.Mask.Parse(System.String)">
+            <summary>The mask as (char, isLiteral) positions.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Mask.Strip(System.String,System.String)">
+            <summary>The user's characters from formatted text.</summary>
+        </member>
+        <member name="T:Nelian.Forms.MaskedTextBox">
+            <summary>A text box that only accepts input matching a mask ("(000) 000-0000", "00/00/0000").</summary>
+        </member>
+        <member name="P:Nelian.Forms.MaskedTextBox.PromptChar">
+            <summary>Shown for empty positions (default '_').</summary>
+        </member>
+        <member name="P:Nelian.Forms.MaskedTextBox.MaskCompleted">
+            <summary>Every required position is filled.</summary>
+        </member>
+        <member name="P:Nelian.Forms.MaskedTextBox.UnmaskedText">
+            <summary>The text without the mask's literals ("(555) 123-4567" -> "5551234567").</summary>
+        </member>
+        <member name="E:Nelian.Forms.MaskedTextBox.MaskInputRejected">
+            <summary>A key the mask does not accept at that position.</summary>
+        </member>
+        <member name="T:Nelian.Forms.MonthCalendar">
+            <summary>A month grid to pick a date (WinForms MonthCalendar).</summary>
+        </member>
+        <member name="P:Nelian.Forms.MonthCalendar.SelectionStart">
+            <summary>The selected date (default today).</summary>
+        </member>
+        <member name="P:Nelian.Forms.MonthCalendar.BoldedDates">
+            <summary>Dates drawn bold (holidays, events).</summary>
+        </member>
+        <member name="T:Nelian.Forms.RichTextBox">
+            <summary>
+            Multi-line text with coloured / bold runs, good for logs: rtb.SelectionColor = "#e5534b"; rtb.AppendText("error\n").
+            Editable (ReadOnly = false): what the user types comes back as plain Text.
+            </summary>
+        </member>
+        <member name="P:Nelian.Forms.RichTextBox.MaxLines">
+            <summary>Keep at most this many lines (0 = all); old lines go first. Handy for logs.</summary>
+        </member>
+        <member name="P:Nelian.Forms.RichTextBox.SelectionColor">
+            <summary>Colour for the next AppendText (CSS colour; null = normal).</summary>
+        </member>
+        <member name="P:Nelian.Forms.RichTextBox.AutoScroll">
+            <summary>Scroll to the end after each AppendText (default true).</summary>
+        </member>
+        <member name="M:Nelian.Forms.RichTextBox.Trim">
+            <summary>Drops whole lines from the start beyond MaxLines; returns the characters removed.</summary>
+        </member>
+        <member name="T:Nelian.Forms.ErrorProvider">
+            <summary>
+            Marks controls with an error (red frame and an icon whose tooltip is the message), like WinForms'
+            ErrorProvider: errors.SetError(txtMail, "Not an e-mail address"); SetError(txtMail, "") clears it.
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.ErrorProvider.Clear">
+            <summary>Removes every mark this provider set.</summary>
+        </member>
+        <member name="P:Nelian.Forms.ErrorProvider.HasErrors">
+            <summary>True when some control still has an error.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Expander">
+            <summary>A header that shows or hides its content (WinUI Expander; settings groups, "advanced" sections).</summary>
+        </member>
+        <member name="T:Nelian.Forms.Flyout">
+            <summary>
+            A light-dismiss popup with its own controls (WinUI Flyout), designed like a panel and hidden while the
+            form runs: flyout.ShowAt(btnFilter), or "flyout": "flyFilter" on the button. Clicking outside or Esc closes it.
+            </summary>
+        </member>
+        <member name="P:Nelian.Forms.Flyout.Placement">
+            <summary>"bottom" (default), "top", "left", "right" or "center".</summary>
+        </member>
+        <member name="T:Nelian.Forms.Binding">
+            <summary>
+            Ties a control property to a property of an object, like WinForms' Binding:
+            txtName.DataBindings.Add("Text", person, "Name"). The control shows the object's value (and follows it
+            when the object raises INotifyPropertyChanged); what the user types goes back to the object.
+            </summary>
+        </member>
+        <member name="P:Nelian.Forms.Binding.DataMember">
+            <summary>Property path on the data source ("Name", "Address.City").</summary>
+        </member>
+        <member name="P:Nelian.Forms.Binding.FormatString">
+            <summary>For text: a .NET format string ("N2", "yyyy-MM-dd") applied when showing the value.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Binding.Key">
+            <summary>The page key of the bound property ("Text" -> "text").</summary>
+        </member>
+        <member name="M:Nelian.Forms.Binding.ReadValue">
+            <summary>Object -> control.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Binding.WriteValue">
+            <summary>Control -> object (after the user changed the control).</summary>
+        </member>
+        <member name="T:Nelian.Forms.ControlBindingsCollection">
+            <summary>A control's bindings (WinForms: Control.DataBindings).</summary>
+        </member>
+        <member name="M:Nelian.Forms.ControlBindingsCollection.FromPage(System.String)">
+            <summary>The user changed a value in the page.</summary>
+        </member>
+        <member name="T:Nelian.Forms.ListSource">
+            <summary>Reads display text and values from list items (DisplayMember / ValueMember), and watches lists for changes.</summary>
+        </member>
+        <member name="T:Nelian.Forms.MessageBox">
+            <summary>
+            Message box shown inside the owner's window (Fluent ContentDialog look, keyboard friendly).
+            Async because the UI thread must keep running: <c>if (await MessageBox.ShowAsync(this, "Delete?", "", MessageBoxButtons.YesNo) == DialogResult.Yes)</c>.
+            </summary>
+        </member>
+        <member name="P:Nelian.Forms.MessageBox.ButtonText">
+            <summary>Button texts; Turkish when the UI culture is Turkish, otherwise English. Assign to customise.</summary>
+        </member>
+        <member name="T:Nelian.Forms.FileDialog">
+            <summary>Base of the native file dialogs. Filter uses WinForms syntax: "Images|*.png;*.jpg|All files|*.*".</summary>
+        </member>
+        <member name="P:Nelian.Forms.SaveFileDialog.DefaultExt">
+            <summary>Added when the user types a name without an extension, e.g. "txt".</summary>
+        </member>
+        <member name="T:Nelian.Forms.DroppedFile">
+            <summary>
+            A file dropped on a control or form with "allowDrop": name, size and type at once; the content is
+            read from the page when asked (the page does not expose the file's path).
+            </summary>
+        </member>
+        <member name="P:Nelian.Forms.DroppedFile.ContentType">
+            <summary>MIME type when the system knows it ("image/png"), else "".</summary>
+        </member>
+        <member name="M:Nelian.Forms.DroppedFile.SaveAsAsync(System.String,System.Threading.CancellationToken)">
+            <summary>Writes the file's content to path (e.g. into the app's data folder).</summary>
+        </member>
+        <member name="T:Nelian.Forms.FileDropEventArgs">
+            <summary>DragDrop: files and/or text dropped (WinForms: e.Data.GetData(DataFormats.FileDrop)).</summary>
+        </member>
+        <member name="P:Nelian.Forms.FileDropEventArgs.Text">
+            <summary>Dropped text (a selection or a link), if any.</summary>
+        </member>
+        <member name="T:Nelian.Forms.FileReads">
+            <summary>Collects a file's content from the page in chunks.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Form">
+            <summary>
+            Base class of every form. Declare <c>public partial class LoginForm</c> next to <c>LoginForm.pui.json</c>;
+            the generator adds this base class, one field per control and the event routing.
+            </summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.SchemaJson">
+            <summary>The *.pui.json text, embedded by the generator.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.SchemaSourcePath">
+            <summary>Path of the *.pui.json file in Debug builds (hot reload), otherwise null.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.DesignerControls">
+            <summary>The control fields the generator created.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.InvokeHandler(System.String,System.String,Nelian.Forms.UiEventArgs)">
+            <summary>Calls the handler the schema names for this event; returns its Task when it is async.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.DesignWidth">
+            <summary>Design size of the client area, from the schema.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.Theme">
+            <summary>"system", "light" or "dark".</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.Icon">
+            <summary>Window icon: path relative to the app folder (.ico on Windows, .png elsewhere).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.Controls">
+            <summary>Controls by id.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.AddControl(Nelian.Forms.Control,Nelian.Forms.Control,System.Int32)">
+            <summary>Puts a control on the form (or in a container) while it runs; see <see cref="M:Nelian.Forms.ControlCollection.Add(Nelian.Forms.Control,System.Int32)"/>.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.RemoveControl(Nelian.Forms.Control)">
+            <summary>Takes a control (and its contents) off the form and the page.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.ZOrder(Nelian.Forms.Control,System.Boolean)">
+            <summary>Moves a control in front of (or behind) its siblings.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.ClientSize">
+            <summary>Size of the client area right now (DIPs); updated when the window is resized.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.HandlerTimeout">
+            <summary>How long an async handler may run before its <see cref="P:Nelian.Forms.UiEventArgs.Cancellation"/> fires
+            and the page stops showing it as busy. <see cref="F:System.Threading.Timeout.InfiniteTimeSpan"/> disables it.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.DialogResult">
+            <summary>The result <see cref="M:Nelian.Forms.Form.ShowDialogAsync(Nelian.Forms.Form)"/> returns. Setting it on a modal form closes it (WinForms).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.IsModal">
+            <summary>Shown with <see cref="M:Nelian.Forms.Form.ShowDialogAsync(Nelian.Forms.Form)"/>.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.Owner">
+            <summary>The form this one was shown over, if any.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.Visible">
+            <summary>True while the window exists.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.OpenForms">
+            <summary>All forms with an open window, main form first.</summary>
+        </member>
+        <member name="E:Nelian.Forms.Form.Load">
+            <summary>Before the window shows its content. Changes made here are in the first frame.</summary>
+        </member>
+        <member name="E:Nelian.Forms.Form.Shown">
+            <summary>The page has rendered and is interactive.</summary>
+        </member>
+        <member name="E:Nelian.Forms.Form.Closing">
+            <summary>The user or <see cref="M:Nelian.Forms.Form.Close"/> is closing the window; set Cancel to keep it.</summary>
+        </member>
+        <member name="E:Nelian.Forms.Form.KeyDown">
+            <summary>A key went down anywhere in the form (WinForms KeyDown with KeyPreview).</summary>
+        </member>
+        <member name="E:Nelian.Forms.Form.Resize">
+            <summary>The window's client area changed size (see <see cref="P:Nelian.Forms.Form.ClientSize"/>).</summary>
+        </member>
+        <member name="E:Nelian.Forms.Form.HandlerError">
+            <summary>An event handler threw. Set Handled to suppress the default report.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.TitleBar">
+            <summary>"system" (default), "custom" (the form draws its own: drag regions + WindowButtons), "none" (frameless, e.g. a splash).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.WindowState">
+            <summary>Normal / minimized / maximized.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.Bounds">
+            <summary>Window position and size in DIPs (outer bounds). Null before the window exists.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.StartBounds">
+            <summary>Where the window first appears; set before Show/Run (else from the schema, else centred).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.TopMost">
+            <summary>Stays above other windows.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.Hide">
+            <summary>Hides the window without closing it (Show() brings it back as it was).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.Flash">
+            <summary>Flashes the taskbar button until the window is activated (Windows).</summary>
+        </member>
+        <member name="E:Nelian.Forms.Form.WindowStateChanged">
+            <summary>Raised when the window is minimized, maximized or restored.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.ShowToast(System.String,System.String,System.Int32)">
+            <summary>A short message in the corner (WinUI-style toast). Severity: info, success, warning, error.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.SetTheme(System.String)">
+            <summary>Switches between "system", "light" and "dark" while running.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.Accent">
+            <summary>Accent colour (#rrggbb) while running; null = the schema's / default.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.SetCssVariable(System.String,System.String)">
+            <summary>Sets a CSS custom property on the page (e.g. "--surface-alpha", ".6") for stylesheet-driven themes.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.Relocalize">
+            <summary>Re-resolves "@key" texts after <see cref="P:Nelian.Forms.Application.Language"/> changed.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.BeginInvoke(System.Action)">
+            <summary>Runs work on the UI thread (WinForms' BeginInvoke).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.Activate">
+            <summary>Brings the window to the front.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.Show(Nelian.Forms.Form)">
+            <summary>Opens the form in its own window and returns (modeless). Needs a running application.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.ShowDialogAsync(Nelian.Forms.Form)">
+            <summary>
+            Opens the form over <paramref name="owner"/>, which is disabled until it closes (Windows), and
+            completes with <see cref="P:Nelian.Forms.Form.DialogResult"/> (Cancel when closed with the window's close button).
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.BeginRender">
+            <summary>Raises Load, then returns the page's start configuration (schema + state so far).</summary>
+        </member>
+        <member name="F:Nelian.Forms.Form.CloseApproved">
+            <summary>Set by Application.Exit after every form agreed: the window closes without asking again.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.OnClosingRequested">
+            <summary>Native close request. Returns true to cancel.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.ReadDroppedAsync(System.Int32,System.Int32,System.Threading.CancellationToken)">
+            <summary>Reads a dropped file's content from the page (in chunks).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.MinimizeBox">
+            <summary>The window's minimize button (system title bar; WindowButtons has its own "minimize").</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.ShowInTaskbar">
+            <summary>False: no taskbar button (tool windows, tray apps).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.Opacity">
+            <summary>0 (invisible) .. 1 (opaque) for the whole window.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Form.AllowDrop">
+            <summary>Accept files and text dropped anywhere on the form (raises the form's DragDrop).</summary>
+        </member>
+        <member name="E:Nelian.Forms.Form.DragDrop">
+            <summary>Files or text dropped on the form itself ("allowDrop": true at the top level).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.SendOrQueue(System.Text.Json.Nodes.JsonObject)">
+            <summary>Queues a message for the page; sent in order on the UI thread once the page is ready.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.DialogAsync(System.Text.Json.Nodes.JsonObject)">
+            <summary>Shows an in-page dialog; completes with the chosen button's value (null = dismissed).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.RaiseFromCode(Nelian.Forms.Control,System.String)">
+            <summary>An event caused by code (TextBox.Text = ..., Button.PerformClick(), Timer.Tick).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.ListenControl(System.String,System.String,System.Boolean)">
+            <summary>A control's event subscribed in C# ("id:Event" in the page's listen set).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.ReloadSchema(System.Text.Json.Nodes.JsonObject)">
+            <summary>Hot reload: new layout, styles and defaults; values changed by code are kept.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Form.AllControlsWithParent(System.Text.Json.Nodes.JsonObject)">
+            <summary>Every control with its container's id (null = the form) and its index in that container.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Hosting.EmbeddedHost">
+            <summary>
+            Runs a Form inside a page you serve yourself (for example an iframe of an existing web app) instead of in
+            its own window. You deliver messages both ways:
+            <list type="bullet">
+            <item>page -> C#: pass what the page sends to <see cref="M:Nelian.Forms.Hosting.EmbeddedHost.Receive(System.String)"/>;</item>
+            <item>C# -> page: the host calls your <c>send</c> callback (on the UI thread); hand the text to the page's
+            <c>window.external.receiveMessage</c> callback.</item>
+            </list>
+            <see cref="M:Nelian.Forms.Hosting.EmbeddedHost.BuildPage(System.String,System.String)"/> returns the whole page (runtime inlined). Its <c>bridgeScript</c> must define
+            <c>window.external.sendMessage(text)</c> and <c>window.external.receiveMessage(callback)</c> for your transport.
+            Window operations (title, close, state...) are reported through events; there is no window of its own.
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.EmbeddedHost.BuildPage(System.String,System.String)">
+            <summary>The form's page: call once (it raises the form's Load), then load it in your frame.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.EmbeddedHost.Receive(System.String)">
+            <summary>A message the page sent (window.external.sendMessage).</summary>
+        </member>
+        <member name="E:Nelian.Forms.Hosting.EmbeddedHost.CloseRequested">
+            <summary>The form asked to close (Close(), a DialogResult button...).</summary>
+        </member>
+        <member name="E:Nelian.Forms.Hosting.EmbeddedHost.ActivateRequested">
+            <summary>The form asked to be shown in front (Activate()).</summary>
+        </member>
+        <member name="T:Nelian.Forms.Hosting.HotReload">
+            <summary>
+            Debug builds: watches the form's *.pui.json and pushes the new layout into the running window.
+            Handlers still need a build; controls added here get C# fields after the next one.
+            </summary>
+        </member>
+        <member name="T:Nelian.Forms.Hosting.HtmlPage">
+            <summary>Builds the single self-contained page a form runs in.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Hosting.IFormHost">
+            <summary>What a form needs from its window. Photino in the app, a fake in tests.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.IFormHost.Send(System.String)">
+            <summary>Delivers a JSON message to the page. Called on the UI thread.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.IFormHost.SetWindowOptions(System.Boolean,System.Boolean,System.Boolean,System.Double)">
+            <summary>Minimize/maximize boxes, taskbar button, opacity 0..1 (Windows; elsewhere ignored).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.IFormHost.BeginDrag(System.Int32)">
+            <summary>Starts a native move (2) or resize (10..17, Win32 hit-test codes).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.IFormHost.ApplyTheme(System.String)">
+            <summary>Title bar colours after a theme change.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Hosting.PhotinoFormHost">
+            <summary>
+            One Photino window showing one form. Pages are served without a server or port: on Windows Photino's
+            handler intercepts http://localhost/ (WebView2 refuses top-level navigation to custom schemes),
+            elsewhere app://localhost/. Paths other than __nf/* are files from the app folder (images...).
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.PhotinoFormHost.RunMain(Nelian.Forms.Form,System.String)">
+            <summary>The main form: shows it and runs the message loop until it closes.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.PhotinoFormHost.ShowChild(Nelian.Forms.Form,Nelian.Forms.Form,System.Boolean)">
+            <summary>Another form, owned by <paramref name="owner"/> (modeless or modal). UI thread only.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.PhotinoFormHost.WindowFor(Nelian.Forms.Form)">
+            <summary>The window native dialogs attach to: the owner's, else the main form's.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.PhotinoFormHost.AppFile(System.String)">
+            <summary>A file inside the app folder; null when missing or outside it.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.PhotinoFormHost.Stylesheets(Nelian.Forms.Form)">
+            <summary>The schema's "stylesheet" (a path or a list of paths), linked after the runtime's CSS.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Hosting.UnixChrome">
+            <summary>
+            "titleBar": "custom" on macOS and Linux (Windows: <see cref="T:Nelian.Forms.Hosting.WindowChrome"/>). Ported from the Nelian launcher.
+            <list type="bullet">
+            <item>Linux: the window is created chromeless (<see cref="M:Nelian.Forms.Hosting.UnixChrome.WantChromeless"/>); moving and resizing go to the
+            window manager through gtk_window_begin_move_drag / begin_resize_drag (X11 and Wayland). The page draws
+            the eight resize edges.</item>
+            <item>macOS: the system title bar stays but turns transparent over a full-size content view, so the form's
+            own bar sits under the traffic lights (native resize, snap, full screen). Dragging calls
+            performWindowDragWithEvent:. The page hides WindowButtons and exposes --nf-caption-inset (78px).</item>
+            </list>
+            Photino gives no native handle outside Windows, so the window is found by its title.
+            NELIAN_FORMS_NATIVE_TITLEBAR=1 keeps the system title bar. Not yet tried on a real Mac / Linux desktop.
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.UnixChrome.WantChromeless">
+            <summary>Linux: create the window without decorations? Decided before the window exists.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Hosting.UnixChrome.Supported">
+            <summary>macOS: custom chrome is possible (AppKit through the Objective-C runtime).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.UnixChrome.Attach(System.String)">
+            <summary>From the window-created handler (UI thread). Null when the window was not found.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.UnixChrome.BeginDrag(System.Int32)">
+            <summary>A native move (2) or resize (10..17, Win32 hit-test codes) while the mouse button is held.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Hosting.WindowChrome">
+            <summary>
+            "titleBar": "custom" on Windows: the native caption is removed while the resize borders, shadow,
+            snap and minimize/maximize animations stay (the Nelian launcher's technique). The page draws its own
+            bar and starts moves/resizes with <see cref="M:Nelian.Forms.Hosting.WindowChrome.BeginDrag(System.IntPtr,System.Int32)"/>.
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.WindowChrome.BeginDrag(System.IntPtr,System.Int32)">
+            <summary>A native move (2 = HTCAPTION) or resize (10..17) as if that frame part was pressed.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Hosting.WindowsNative">
+            <summary>Windows-only window tweaks: DPI awareness, exact client size, title bar colours.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.WindowsNative.EnableDpiAwareness">
+            <summary>Crisp text on scaled displays. Must run before the first window.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.WindowsNative.FitClientSize(System.IntPtr,System.Int32,System.Int32,System.Boolean)">
+            <summary>Resizes the window so its client area is exactly width x height (DIPs), keeping it centred.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.WindowsNative.StyleTitleBar(System.IntPtr,System.Boolean,System.UInt32)">
+            <summary>Dark/light caption and, on Windows 11, a caption colour that matches the page.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.WindowsNative.SetOwner(System.IntPtr,System.IntPtr)">
+            <summary>Owned window: stays above its owner, minimises with it, no own taskbar button.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.WindowsNative.SetWindowOptions(System.IntPtr,System.Boolean,System.Boolean,System.Boolean,System.Double,System.IntPtr)">
+            <summary>Minimize/maximize boxes, taskbar button and opacity (WinForms Form options).</summary>
+        </member>
+        <member name="M:Nelian.Forms.Hosting.WindowsNative.Flash(System.IntPtr)">
+            <summary>Flashes the taskbar button until the window comes to the front.</summary>
+        </member>
+        <member name="T:Nelian.Forms.NotifyIcon">
+            <summary>
+            An icon in the taskbar's notification area (system tray), like WinForms' NotifyIcon: Click, DoubleClick,
+            ShowBalloonTip, and a right-click menu from a ContextMenu of the form. Windows only (elsewhere it does
+            nothing). Place it in a schema ({ "type": "NotifyIcon", "text": "Nelian", "contextMenu": "trayMenu" })
+            or create it in code; it is removed when its form closes or on Dispose().
+            </summary>
+        </member>
+        <member name="P:Nelian.Forms.NotifyIcon.Icon">
+            <summary>.ico file (relative to the app folder) or null = the form's icon, else the program's.</summary>
+        </member>
+        <member name="P:Nelian.Forms.NotifyIcon.ContextMenu">
+            <summary>The menu shown on right-click (a ContextMenu of the same form).</summary>
+        </member>
+        <member name="M:Nelian.Forms.NotifyIcon.ShowBalloonTip(System.Int32,System.String,System.String,Nelian.Forms.ToolTipIcon)">
+            <summary>A notification balloon / toast from the icon.</summary>
+        </member>
+        <member name="P:Nelian.Forms.NotifyIcon.IsInTray">
+            <summary>Tests: the icon is in the notification area; send it a mouse message (0x202 click, 0x203 double click).</summary>
+        </member>
+        <member name="M:Nelian.Forms.NotifyIcon.MenuItems(Nelian.Forms.Control)">
+            <summary>The menu's items in schema order (text, enabled, checked, children), for the native popup.</summary>
+        </member>
+        <member name="T:Nelian.Forms.ColorDialog">
+            <summary>Picks a colour (in-page dialog, like WinForms' ColorDialog). Color is "#rrggbb".</summary>
+        </member>
+        <member name="P:Nelian.Forms.ColorDialog.Title">
+            <summary>Dialog title (null = "Color" / "Renk").</summary>
+        </member>
+        <member name="T:Nelian.Forms.FontDialog">
+            <summary>Picks a font family, size and style (in-page dialog, like WinForms' FontDialog).</summary>
+        </member>
+        <member name="P:Nelian.Forms.FontDialog.Families">
+            <summary>Families to offer (null = the installed ones).</summary>
+        </member>
+        <member name="M:Nelian.Forms.FontDialog.ApplyTo(Nelian.Forms.Control)">
+            <summary>Applies the chosen font to a control's style.</summary>
+        </member>
+        <member name="T:Nelian.Forms.InstalledFonts">
+            <summary>Installed font family names (Windows registry, fc-list on Linux, a common list elsewhere).</summary>
+        </member>
+        <member name="M:Nelian.Forms.InstalledFonts.Family(System.String)">
+            <summary>"Segoe UI Bold Italic (TrueType)" -> "Segoe UI".</summary>
+        </member>
+        <member name="T:Nelian.Forms.ImageLayout">
+            <summary>How a background image is drawn (WinForms' ImageLayout).</summary>
+        </member>
+        <member name="T:Nelian.Forms.BorderStyle">
+            <summary>A control's border. Default keeps the control's own look.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Font">
+            <summary>A font from the designer ("font": { "family", "size", "bold", "italic", "underline", "strikeout" }). Size in px; 0 = the theme's.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Font.#ctor(System.String,System.Double,System.Boolean,System.Boolean,System.Boolean,System.Boolean)">
+            <summary>A font from the designer ("font": { "family", "size", "bold", "italic", "underline", "strikeout" }). Size in px; 0 = the theme's.</summary>
+        </member>
+        <member name="T:Nelian.Forms.FormWindowState">
+            <summary>Normal, minimized or maximized (WinForms' FormWindowState).</summary>
+        </member>
+        <member name="T:Nelian.Forms.DialogResult">
+            <summary>How a dialog was closed (WinForms' DialogResult).</summary>
+        </member>
+        <member name="T:Nelian.Forms.KeyEventArgs">
+            <summary>A key pressed while the form has focus (Form.KeyDown).</summary>
+        </member>
+        <member name="M:Nelian.Forms.KeyEventArgs.#ctor(Nelian.Forms.Control,System.String,System.Text.Json.JsonElement,System.Threading.CancellationToken)">
+            <summary>A control's KeyDown / KeyUp (the form's KeyDown has no sender).</summary>
+        </member>
+        <member name="P:Nelian.Forms.KeyEventArgs.Key">
+            <summary>The key, as the browser names it: "a", "Enter", "F5", "ArrowLeft"...</summary>
+        </member>
+        <member name="P:Nelian.Forms.KeyEventArgs.Code">
+            <summary>The physical key: "KeyA", "Digit1", "Enter"...</summary>
+        </member>
+        <member name="P:Nelian.Forms.KeyEventArgs.Target">
+            <summary>Id of the focused control, if any.</summary>
+        </member>
+        <member name="P:Nelian.Forms.KeyEventArgs.Shortcut">
+            <summary>"Ctrl+Shift+S" style text, handy for shortcut checks.</summary>
+        </member>
+        <member name="T:Nelian.Forms.DataGridCellEventArgs">
+            <summary>A double-clicked cell of a DataGrid.</summary>
+        </member>
+        <member name="P:Nelian.Forms.DataGridCellEventArgs.Value">
+            <summary>CellValueChanged: the new value (string, double or bool).</summary>
+        </member>
+        <member name="T:Nelian.Forms.ValidatingEventArgs">
+            <summary>Validating: set Cancel to keep the focus in the control (its value is not accepted yet).</summary>
+        </member>
+        <member name="T:Nelian.Forms.MouseButtons">
+            <summary>Mouse buttons, as in WinForms.</summary>
+        </member>
+        <member name="T:Nelian.Forms.MouseEventArgs">
+            <summary>MouseDown/Up/Move/Wheel/Enter/Leave of a control. X and Y are relative to the control's top-left corner.</summary>
+        </member>
+        <member name="P:Nelian.Forms.MouseEventArgs.Button">
+            <summary>The button pressed or released (MouseDown/MouseUp); while moving, the buttons held.</summary>
+        </member>
+        <member name="P:Nelian.Forms.MouseEventArgs.Buttons">
+            <summary>All buttons held at the time.</summary>
+        </member>
+        <member name="P:Nelian.Forms.MouseEventArgs.Clicks">
+            <summary>1 or 2 (double click) for MouseDown.</summary>
+        </member>
+        <member name="P:Nelian.Forms.MouseEventArgs.Delta">
+            <summary>Wheel: +120 per notch away from the user (up), -120 toward (down), as in WinForms.</summary>
+        </member>
+        <member name="T:Nelian.Forms.UiDispatcher">
+            <summary>
+            UI-thread dispatcher for the Photino windows, the counterpart of WinForms' BeginInvoke /
+            WindowsFormsSynchronizationContext: <c>await</c> in an event handler resumes on the UI thread,
+            and control properties can be set from any thread.
+            </summary>
+        </member>
+        <member name="P:Nelian.Forms.UiDispatcher.IsUiThread">
+            <summary>True on the thread that runs <see cref="M:Nelian.Forms.Application.Run(Nelian.Forms.Form)"/>.</summary>
+        </member>
+        <member name="E:Nelian.Forms.UiDispatcher.UnhandledException">
+            <summary>Raised for exceptions thrown by posted work. Unhandled ones go to stderr.</summary>
+        </member>
+        <member name="M:Nelian.Forms.UiDispatcher.UseWindow(Photino.NET.PhotinoWindow)">
+            <summary>
+            Embedding (<see cref="T:Nelian.Forms.Hosting.EmbeddedHost"/>) in an app that runs its own Photino window: posted work runs
+            on that window's thread. Call on the UI thread (e.g. from the window-created handler). The app's own
+            SynchronizationContext stays.
+            </summary>
+        </member>
+        <member name="F:Nelian.Forms.UiDispatcher.InlineForTests">
+            <summary>Tests: run posted work inline (serialized) instead of on a window's thread.</summary>
+        </member>
+        <member name="M:Nelian.Forms.UiDispatcher.Post(System.Action)">
+            <summary>Queues work on the UI thread and returns immediately.</summary>
+        </member>
+        <member name="M:Nelian.Forms.UiDispatcher.Run(System.Action)">
+            <summary>Runs work on the UI thread now if this is the UI thread, otherwise queues it.</summary>
+        </member>
+        <member name="T:Nelian.Forms.UiEventArgs">
+            <summary>Arguments of every UI event. <see cref="P:Nelian.Forms.UiEventArgs.Sender"/> is null for form events (Load, Shown, Closing).</summary>
+        </member>
+        <member name="P:Nelian.Forms.UiEventArgs.Sender">
+            <summary>The control that raised the event.</summary>
+        </member>
+        <member name="P:Nelian.Forms.UiEventArgs.EventName">
+            <summary>Event name as in the schema ("Click", "TextChanged"...).</summary>
+        </member>
+        <member name="P:Nelian.Forms.UiEventArgs.Data">
+            <summary>Raw payload from the page (e.g. { "text": "..." }). Usually the control's own properties are simpler.</summary>
+        </member>
+        <member name="P:Nelian.Forms.UiEventArgs.Cancellation">
+            <summary>Cancelled when the handler runs longer than <see cref="P:Nelian.Forms.Form.HandlerTimeout"/> or the form closes.</summary>
+        </member>
+        <member name="T:Nelian.Forms.FormClosingEventArgs">
+            <summary>Arguments of the form's Closing event. Set <see cref="P:Nelian.Forms.FormClosingEventArgs.Cancel"/> to keep the window open.</summary>
+        </member>
+        <member name="T:Nelian.Forms.HandlerErrorEventArgs">
+            <summary>An exception thrown by an event handler.</summary>
+        </member>
+        <member name="P:Nelian.Forms.HandlerErrorEventArgs.Source">
+            <summary>"btnLogin.Click", "Form.Load"...</summary>
+        </member>
+        <member name="P:Nelian.Forms.HandlerErrorEventArgs.Handled">
+            <summary>Set to true to stop the default report (stderr, and the in-page notice in debug builds).</summary>
+        </member>
+        <member name="T:Nelian.Forms.UserControl">
+            <summary>
+            A reusable piece of UI with its own *.pui.json ("userControl": "App.ProfileCard") and partial class, like
+            WinForms' UserControl. A form places it as { "id": "card1", "type": "ProfileCard" }; its controls are
+            fields of the user control class and their events go to its own handlers. In the page their ids are
+            "card1.lblName" (so two cards don't clash).
+            </summary>
+        </member>
+        <member name="P:Nelian.Forms.UserControl.SchemaJson">
+            <summary>The user control's *.pui.json text, embedded by the generator.</summary>
+        </member>
+        <member name="M:Nelian.Forms.UserControl.DesignerControls">
+            <summary>The control fields the generator created.</summary>
+        </member>
+        <member name="M:Nelian.Forms.UserControl.InvokeHandler(System.String,System.String,Nelian.Forms.UiEventArgs)">
+            <summary>Calls the handler its schema names for one of its controls' events.</summary>
+        </member>
+        <member name="P:Nelian.Forms.UserControl.Controls">
+            <summary>Its controls by their id in its own schema.</summary>
+        </member>
+        <member name="P:Nelian.Forms.UserControl.DesignWidth">
+            <summary>Design size from its schema.</summary>
+        </member>
+        <member name="E:Nelian.Forms.UserControl.Load">
+            <summary>After the form's Load, once.</summary>
+        </member>
+        <member name="M:Nelian.Forms.UserControl.ExpandAll(Nelian.Forms.Form,System.Text.Json.Nodes.JsonObject,System.Collections.Generic.Dictionary{System.String,Nelian.Forms.Control},System.String)">
+            <summary>
+            Replaces every user control instance in a schema with what the page draws: a container holding the
+            user control's own controls (ids prefixed), and registers those controls with the form.
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.UserControl.Rebase(Nelian.Forms.Control,System.String,System.Collections.Generic.Dictionary{System.String,Nelian.Forms.Control})">
+            <summary>Gives a control (and, for a nested user control, its controls) its page id.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Schema.JsonReader">
+            <summary>Strict JSON (RFC 8259) plus // and /* */ comments, which hand-edited schemas tend to grow.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Schema.ControlKind.Events">
+            <summary>Its own events plus, for on-screen controls, the mouse and key events every control has.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Schema.ControlKind.OwnEvents">
+            <summary>The events that are this control's own (the double-click default is one of these).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Schema.ControlKind.CommonEvents">
+            <summary>False for items drawn by their parent (menu items, nav items): no mouse/key events of their own.</summary>
+        </member>
+        <member name="P:Nelian.Forms.Schema.ControlKind.Children">
+            <summary>Only these child types are allowed (null = any visual control).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Schema.ControlKind.Parents">
+            <summary>Only allowed inside these container types (null = anywhere).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Schema.ControlKind.Visual">
+            <summary>False for components that have no on-screen control (Timer).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Schema.ControlKind.EventArgs">
+            <summary>Event-args type the handler may take (full name, without global::).</summary>
+        </member>
+        <member name="F:Nelian.Forms.Schema.Catalog.RootLook">
+            <summary>The appearance properties a form (and a user control's top level) takes.</summary>
+        </member>
+        <member name="F:Nelian.Forms.Schema.Catalog.CommonEvents">
+            <summary>Every on-screen control raises these (WinForms' Control events); sent only when handled.</summary>
+        </member>
+        <member name="F:Nelian.Forms.Schema.Catalog.UserControlProperties">
+            <summary>Top level of a user control's *.pui.json ("userControl" instead of "form").</summary>
+        </member>
+        <member name="F:Nelian.Forms.Schema.Catalog.UserControlKind">
+            <summary>How a user control is checked where a form (or another user control) uses it.</summary>
+        </member>
+        <member name="T:Nelian.Forms.Schema.Ids">
+            <summary>Diagnostic ids. Keep in sync with docs/diagnostics.md.</summary>
+        </member>
+        <member name="F:Nelian.Forms.Schema.ControlInfo.UserControl">
+            <summary>For a user control instance: its C# class (full name); otherwise null.</summary>
+        </member>
+        <member name="F:Nelian.Forms.Schema.FormModel.IsUserControl">
+            <summary>The file describes a UserControl ("userControl": "NS.Name"), not a Form.</summary>
+        </member>
+        <member name="M:Nelian.Forms.Schema.SchemaValidator.Validate(System.String,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String})">
+            <summary>
+            userControls: user controls of the project, simple name and full name -> full name, so a form can
+            place them ("type": "MyCard").
+            </summary>
+        </member>
+        <member name="M:Nelian.Forms.Schema.SchemaValidator.CheckLook(Nelian.Forms.Schema.FormModel,Nelian.Forms.Schema.JsonNode)">
+            <summary>Values of the appearance properties (where present).</summary>
+        </member>
+        <member name="T:Nelian.Forms.Schema.HandlerNaming">
+            <summary>Default handler names, as WinForms' designer would pick them: btnLogin + Click -> OnLoginClick.</summary>
+        </member>
+    </members>
+</doc>
