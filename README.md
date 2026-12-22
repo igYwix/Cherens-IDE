@@ -59,3 +59,8 @@ node --test "tests/web/*.test.mjs"
 ## Third-party components
 
 Monaco Editor, Photino.NET, Roslyn and Avalonia: see [NOTICE.md](NOTICE.md).
+
+## License
+
+[GNU General Public License v3.0](LICENSE). If you distribute a changed version of Cheren, its source must be available
+under the same license. This does not affect the projects you make with Cheren: they are yours.
