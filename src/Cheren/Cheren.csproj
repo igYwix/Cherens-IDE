@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Cheren IDE: visual designer for Nelian.Forms. Photino host + HTML/JS front end (wwwroot, embedded). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Cheren</RootNamespace>
+    <AssemblyName>Cheren</AssemblyName>
+    <ApplicationIcon>cheren.ico</ApplicationIcon>
+    <!-- Roslyn ships 13 languages of messages; the IDE speaks two. -->
+    <SatelliteResourceLanguages>en;tr</SatelliteResourceLanguages>
+    <!-- Nelian.Forms is its own repository (github.com/igYwix/Nelian.Forms), cloned next to this one. -->
+    <NelianFormsDir Condition="'$(NelianFormsDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\Nelian.Forms\</NelianFormsDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Photino.NET" Version="4.0.16" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(NelianFormsDir)src\Nelian.Forms\Nelian.Forms.csproj" />
+    <ProjectReference Include="$(NelianFormsDir)src\Nelian.Forms.Design\Nelian.Forms.Design.csproj" />
+    <!-- Not referenced: shipped next to Cheren for IntelliSense in projects that are not restored yet. -->
+    <ProjectReference Include="$(NelianFormsDir)src\Nelian.Forms.Generator\Nelian.Forms.Generator.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Target Name="CopyFormsGenerator" AfterTargets="Build">
+    <Copy SourceFiles="$(NelianFormsDir)src\Nelian.Forms.Generator\bin\$(Configuration)\netstandard2.0\Nelian.Forms.Generator.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" ContinueOnError="true" />
+  </Target>
+  <Target Name="PublishFormsGenerator" AfterTargets="Publish">
+    <Copy SourceFiles="$(NelianFormsDir)src\Nelian.Forms.Generator\bin\$(Configuration)\netstandard2.0\Nelian.Forms.Generator.dll" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" ContinueOnError="true" />
+  </Target>
+  <ItemGroup>
+    <EmbeddedResource Include="wwwroot\**\*" LogicalName="www/%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="cheren.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Cheren.Tests" />
+  </ItemGroup>
+</Project>

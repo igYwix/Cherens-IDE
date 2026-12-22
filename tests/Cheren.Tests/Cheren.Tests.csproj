@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <NelianFormsDir Condition="'$(NelianFormsDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\Nelian.Forms\</NelianFormsDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- CodeIntelTests complete code in this sample. -->
+    <AssemblyMetadata Include="ShellSample" Value="$(NelianFormsDir)samples\Shell" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Cheren\Cheren.csproj" />
+  </ItemGroup>
+  <!-- The generator CodeIntel falls back to when a project is not restored (beside Cheren.dll in the app). -->
+  <Target Name="CopyFormsGenerator" AfterTargets="Build">
+    <Copy SourceFiles="$(NelianFormsDir)src\Nelian.Forms.Generator\bin\$(Configuration)\netstandard2.0\Nelian.Forms.Generator.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

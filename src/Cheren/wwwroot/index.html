@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Cheren</title>
+  <link rel="stylesheet" href="css/ide.css">
+</head>
+<body>
+  <header id="top">
+    <nav id="menubar"></nav>
+    <div class="sep"></div>
+    <div id="toolbar" style="display:flex;align-items:center;gap:2px"></div>
+    <div class="grow"></div>
+    <div id="runbar" style="display:flex;align-items:center;gap:2px"></div>
+  </header>
+
+  <main id="main">
+    <aside class="side" id="left">
+      <section class="sec grow" id="secExplorer">
+        <div class="sh"><span class="t" data-i18n="explorer.title"></span><span id="explorerTools"></span></div>
+        <div class="sb" id="explorer"></div>
+      </section>
+      <section class="sec" id="secToolbox" style="flex:0 0 auto;max-height:50%">
+        <div class="sh"><span class="t" data-i18n="toolbox.title"></span></div>
+        <div class="sb" id="toolbox"></div>
+      </section>
+    </aside>
+    <div class="split" id="splitLeft"></div>
+
+    <section id="center">
+      <div id="tabs" role="tablist"></div>
+      <div id="stage"><div id="start"></div></div>
+    </section>
+
+    <div class="split" id="splitRight"></div>
+    <aside class="side" id="right">
+      <section class="sec" id="secOutline" style="flex:0 0 32%;min-height:120px">
+        <div class="sh"><span class="t" data-i18n="outline.title"></span></div>
+        <div class="sb" id="outline"></div>
+      </section>
+      <section class="sec grow" id="insp">
+        <div class="sh"><span class="t" data-i18n="insp.title"></span></div>
+      </section>
+    </aside>
+  </main>
+
+  <section id="bottom" class="closed"></section>
+
+  <footer id="status"></footer>
+
+  <script type="module" src="js/app.mjs"></script>
+</body>
+</html>

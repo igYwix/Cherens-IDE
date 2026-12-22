@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Cheren/Cheren.csproj" />
+    <Project Path="src/Cheren.Setup/Cheren.Setup.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Cheren.Tests/Cheren.Tests.csproj" />
+  </Folder>
+  <Project Path="../Nelian.Forms/src/Nelian.Forms.Design/Nelian.Forms.Design.csproj" />
+  <Project Path="../Nelian.Forms/src/Nelian.Forms.Generator/Nelian.Forms.Generator.csproj" />
+  <Project Path="../Nelian.Forms/src/Nelian.Forms/Nelian.Forms.csproj" />
+</Solution>
