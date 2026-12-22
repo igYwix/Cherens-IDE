@@ -21,7 +21,7 @@ namespace Cheren.Services;
 /// </summary>
 internal sealed class CodeIntel
 {
-    private sealed record Project(string Dir, ImmutableArray<MetadataReference> Refs, ISourceGenerator[] Generators, string[] GlobalUsings, DateTime Stamp);
+    private sealed record Project(string Dir, ImmutableArray<MetadataReference> Refs, ISourceGenerator[] Generators, string GlobalUsings, DateTime Stamp);
 
     private readonly ConcurrentDictionary<string, Project> _projects = new(StringComparer.OrdinalIgnoreCase);
     private static readonly ConcurrentDictionary<string, MetadataReference> RefCache = new(StringComparer.OrdinalIgnoreCase);
@@ -168,7 +168,7 @@ internal sealed class CodeIntel
         mine = CSharpSyntaxTree.ParseText(SourceText.From(text), Parse, file);
         trees.Add(mine);
         if (proj.GlobalUsings.Length > 0)
-            trees.Add(CSharpSyntaxTree.ParseText(string.Concat(proj.GlobalUsings.Select(u => $"global using global::{u};\n")), Parse, "GlobalUsings.g.cs"));
+            trees.Add(CSharpSyntaxTree.ParseText(proj.GlobalUsings, Parse, "GlobalUsings.g.cs"));
 
         var compilation = CSharpCompilation.Create("CherenIntel", trees, proj.Refs,
             new CSharpCompilationOptions(OutputKind.WindowsApplication, nullableContextOptions: NullableContextOptions.Enable));
@@ -195,19 +195,14 @@ internal sealed class CodeIntel
     private Project Load(string dir)
     {
         string assets = Path.Combine(dir, "obj", "project.assets.json");
+        var csproj = Directory.EnumerateFiles(dir, "*.csproj").FirstOrDefault();
         var stamp = File.Exists(assets) ? File.GetLastWriteTimeUtc(assets) : DateTime.MinValue;
+        if (csproj != null && File.GetLastWriteTimeUtc(csproj) is var edited && edited > stamp) stamp = edited;
         if (_projects.TryGetValue(dir, out var p) && p.Stamp == stamp) return p;
 
         var refs = new List<MetadataReference>();
         var gens = new List<ISourceGenerator>();
         string? tfm = null;
-        bool implicitUsings = false;
-        var csproj = Directory.EnumerateFiles(dir, "*.csproj").FirstOrDefault();
-        if (csproj != null)
-        {
-            string xml = File.ReadAllText(csproj);
-            implicitUsings = System.Text.RegularExpressions.Regex.IsMatch(xml, @"<ImplicitUsings>\s*(enable|true)\s*</ImplicitUsings>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        }
 
         if (File.Exists(assets))
         {
@@ -245,14 +240,75 @@ internal sealed class CodeIntel
             if (File.Exists(own)) gens.AddRange(GeneratorsIn(own));
         }
 
-        foreach (var f in FrameworkRefs(tfm)) AddRef(refs, f);
+        // A library that is both a package and part of .NET (Microsoft.Win32.Registry...): the higher version wins, as in a build.
+        var packaged = refs.Where(x => x.Display != null).GroupBy(x => Path.GetFileName(x.Display!), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+        foreach (var f in FrameworkRefs(tfm))
+        {
+            if (packaged.TryGetValue(Path.GetFileName(f), out var same))
+            {
+                if (same.Any(x => VersionOf(x.Display!) > VersionOf(f))) continue;
+                same.ForEach(x => refs.Remove(x));
+            }
+            AddRef(refs, f);
+        }
 
-        string[] usings = implicitUsings
-            ? new[] { "System", "System.Collections.Generic", "System.IO", "System.Linq", "System.Net.Http", "System.Threading", "System.Threading.Tasks" }
-            : Array.Empty<string>();
-        p = new Project(dir, refs.ToImmutableArray(), gens.ToArray(), usings, stamp);
+        p = new Project(dir, refs.ToImmutableArray(), gens.ToArray(), csproj == null ? "" : GlobalUsings(csproj), stamp);
         _projects[dir] = p;
         return p;
+    }
+
+    private static readonly string[] SdkUsings =
+        { "System", "System.Collections.Generic", "System.IO", "System.Linq", "System.Net.Http", "System.Threading", "System.Threading.Tasks" };
+
+    /// <summary>
+    /// The project's global usings as C#: the SDK's (ImplicitUsings) and its own &lt;Using Include="..." /&gt; items, also from
+    /// the Directory.Build.props above it. Conditions are not evaluated: conditional items are added but never removed.
+    /// </summary>
+    internal static string GlobalUsings(string csproj)
+    {
+        var files = new List<string> { csproj };
+        for (var d = Directory.GetParent(csproj); d != null; d = d.Parent)
+            if (Path.Combine(d.FullName, "Directory.Build.props") is var props && File.Exists(props)) { files.Insert(0, props); break; }
+
+        bool sdk = false;
+        var own = new List<(string name, string line)>();
+        var removed = new HashSet<string>();
+        foreach (var file in files)
+        {
+            XDocument doc;
+            try { doc = XDocument.Load(file); } catch (Exception e) when (e is IOException or System.Xml.XmlException or UnauthorizedAccessException) { continue; }
+            foreach (var e in doc.Descendants())
+            {
+                if (e.Name.LocalName == "ImplicitUsings")
+                    sdk = e.Value.Trim().ToLowerInvariant() is "enable" or "true";
+                if (e.Name.LocalName != "Using") continue;
+                bool conditional = e.AncestorsAndSelf().Any(a => a.Attribute("Condition") != null);
+                foreach (var name in Names(e, "Remove"))
+                {
+                    if (conditional) continue;
+                    own.RemoveAll(u => u.name == name);
+                    removed.Add(name);
+                }
+                foreach (var name in Names(e, "Include"))
+                {
+                    string? alias = (string?)e.Attribute("Alias") ?? (string?)e.Elements().FirstOrDefault(x => x.Name.LocalName == "Alias");
+                    bool isStatic = string.Equals((string?)e.Attribute("Static") ?? (string?)e.Elements().FirstOrDefault(x => x.Name.LocalName == "Static"), "true", StringComparison.OrdinalIgnoreCase);
+                    own.Add((name, "global using " + (isStatic ? "static " : "") + (string.IsNullOrEmpty(alias) ? "" : alias + " = ") + "global::" + name + ";\n"));
+                }
+            }
+        }
+        var lines = (sdk ? SdkUsings.Where(u => !removed.Contains(u)).Select(u => $"global using global::{u};\n") : Array.Empty<string>()).Concat(own.Select(u => u.line));
+        return string.Concat(lines.Distinct());
+
+        static IEnumerable<string> Names(XElement e, string attribute) =>
+            ((string?)e.Attribute(attribute) ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(n => !n.Contains('$') && !n.Contains('@'));
+    }
+
+    private static Version VersionOf(string dll)
+    {
+        try { return AssemblyName.GetAssemblyName(dll).Version ?? new Version(); }
+        catch (Exception e) when (e is IOException or BadImageFormatException) { return new Version(); }
     }
 
     private static void AddRef(List<MetadataReference> refs, string dll)

@@ -87,4 +87,32 @@ public class CodeIntelTests
         Assert.NotNull(sig);
         Assert.Contains("activeParameter = 1", sig!.ToString());
     }
+
+    // <Using Include="System.Drawing" /> in the project: Point and Color are known without a using in the file.
+    [Fact]
+    public void Usings_from_the_project_file()
+    {
+        string dir = Directory.CreateTempSubdirectory("cheren-usings").FullName;
+        try
+        {
+            string csproj = Path.Combine(dir, "App.csproj"), file = Path.Combine(dir, "A.cs");
+            const string code = "class A { Point p; List<int> l = new(); double d = Sqrt(4); Txt t = new(); }";
+            string Project(string items) => $"<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup>{items}</ItemGroup></Project>";
+            File.WriteAllText(csproj, Project(""));
+            File.WriteAllText(file, code);
+            var intel = new CodeIntel();
+            Assert.Contains(intel.Diagnostics(file, code), d => d.Code == "CS0246");
+
+            // The same CodeIntel sees the edited project.
+            File.WriteAllText(csproj, Project("<Using Include=\"System.Drawing\" /><Using Include=\"System.Math\" Static=\"true\" /><Using Include=\"System.Text.StringBuilder\" Alias=\"Txt\" />"));
+            File.SetLastWriteTimeUtc(csproj, DateTime.UtcNow.AddSeconds(5));
+            Assert.DoesNotContain(intel.Diagnostics(file, code), d => d.Severity == "error");
+
+            Assert.DoesNotContain("System.Linq", CodeIntel.GlobalUsings(csproj = Rewrite(csproj, Project("<Using Remove=\"System.Linq\" />"))));
+            Assert.Contains("System.Linq", CodeIntel.GlobalUsings(Rewrite(csproj, Project("<Using Remove=\"System.Linq\" Condition=\"'$(X)' == '1'\" />"))));
+        }
+        finally { Directory.Delete(dir, true); }
+
+        static string Rewrite(string path, string text) { File.WriteAllText(path, text); return path; }
+    }
 }
