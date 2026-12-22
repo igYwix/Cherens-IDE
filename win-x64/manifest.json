@@ -1,20 +1,20 @@
 {
-    "version":  "0.8.1",
+    "version":  "0.8.2",
     "platform":  "win-x64",
     "files":  [
                   {
                       "path":  "Cheren.deps.json",
-                      "sha1":  "7CA6448D3E8CB35EED8C568093ED56F47F3E413B",
+                      "sha1":  "80A53315316EA2D746DDCA8AD29D98A00DD3556B",
                       "size":  4203
                   },
                   {
                       "path":  "Cheren.dll",
-                      "sha1":  "3B4F3A2CD6303B1FDEB1D47D027452C5E4BD6132",
-                      "size":  6690816
+                      "sha1":  "E8BD2A0919550825D521CFD0EDE9FADD6ED65E00",
+                      "size":  6694912
                   },
                   {
                       "path":  "Cheren.exe",
-                      "sha1":  "4714BB3A676411A9F353E1DABCBA4754F2605B43",
+                      "sha1":  "B5D5986FE40A1009E6B0332C8202C3EFA8FA2A75",
                       "size":  266240
                   },
                   {
@@ -29,12 +29,12 @@
                   },
                   {
                       "path":  "CherenSetup.exe",
-                      "sha1":  "3470BCC0DD045CC0D42547403DD102BB74FD9832",
+                      "sha1":  "2616C2667304F681EC9CA80E62A565C65ACC397B",
                       "size":  20989551
                   },
                   {
                       "path":  "feed/Nelian.Forms.0.8.3.nupkg",
-                      "sha1":  "26319C7085314777781036DADF7FC13DD1960E60",
+                      "sha1":  "4E8FCD66A6EDE5C9CFA41126B99D375C0F59E8F0",
                       "size":  215220
                   },
                   {
@@ -49,7 +49,7 @@
                   },
                   {
                       "path":  "Nelian.Forms.Design.dll",
-                      "sha1":  "454E323750DE57EDF682A58655EC295C2946D10B",
+                      "sha1":  "BF55DECAA2150BA93FD45DFCA0DA7DE0D4FBE496",
                       "size":  99328
                   },
                   {
@@ -59,13 +59,13 @@
                   },
                   {
                       "path":  "Nelian.Forms.dll",
-                      "sha1":  "DBA3ABA9FDD35828B2756183D4A9EA548D820FE5",
-                      "size":  455168
+                      "sha1":  "967BA85705FC5EA360BFE6FEBD5799E1DD46C196",
+                      "size":  455680
                   },
                   {
                       "path":  "Nelian.Forms.Generator.dll",
-                      "sha1":  "169F20B6DA96368A09D266024B4736D13243F0C9",
-                      "size":  58368
+                      "sha1":  "A732015D243AAA6636C67B70FF93C32BCA95BABE",
+                      "size":  58880
                   },
                   {
                       "path":  "Nelian.Forms.xml",
