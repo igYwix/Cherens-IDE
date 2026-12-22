@@ -37,6 +37,9 @@ export class FormEditor {
     if (this.host.parentNode !== stage) stage.append(this.host);
     if (!this.canvas) this.canvas = new Canvas(this.host, this);
     this.host.classList.remove('hidden');
+    // A form loaded while its tab was hidden (restored behind a code tab) measured its auto-sized controls as 0 px:
+    // bottom/right-anchored ones sat their own height too far up. Measure again now that it is visible.
+    if (this.canvas.ready) requestAnimationFrame(() => { this.canvas.remeasureAll(); this.canvas.draw(); });
     this.check();
   }
 
