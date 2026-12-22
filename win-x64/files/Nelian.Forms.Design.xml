@@ -218,7 +218,7 @@
             <summary>How a user control is checked where a form (or another user control) uses it.</summary>
         </member>
         <member name="T:Nelian.Forms.Schema.Ids">
-            <summary>Diagnostic ids. Keep in sync with docs/diagnostics.md.</summary>
+            <summary>Diagnostic ids. Listed in README.md, "Diagnostics".</summary>
         </member>
         <member name="F:Nelian.Forms.Schema.ControlInfo.UserControl">
             <summary>For a user control instance: its C# class (full name); otherwise null.</summary>

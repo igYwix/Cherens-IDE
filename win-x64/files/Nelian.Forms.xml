@@ -209,6 +209,9 @@
         <member name="M:Nelian.Forms.Control.FlushPending(System.String)">
             <summary>A batched collection update not sent yet (Items, Rows): sent before any other change keeps the order.</summary>
         </member>
+        <member name="M:Nelian.Forms.Control.BeforeSnapshot">
+            <summary>The stored values are about to be read for a render: bring lazily kept ones up to date.</summary>
+        </member>
         <member name="M:Nelian.Forms.Control.SetFromPage(System.String,System.Text.Json.Nodes.JsonNode)">
             <summary>A value changed by the user in the page: stored, not echoed back.</summary>
         </member>
@@ -267,6 +270,9 @@
         <member name="T:Nelian.Forms.Label">
             <summary>Text. Variants: "body" (default), "title", "subtitle", "caption".</summary>
         </member>
+        <member name="P:Nelian.Forms.Label.Markup">
+            <summary>**Bold** parts in the text (never HTML).</summary>
+        </member>
         <member name="T:Nelian.Forms.Button">
             <summary>A push button. Variants: "default", "accent", "subtle".</summary>
         </member>
@@ -278,6 +284,9 @@
         </member>
         <member name="P:Nelian.Forms.Button.Icon">
             <summary>A Segoe glyph ("\uE710") or an image URL / data: URI shown before the text (WinForms Button.Image).</summary>
+        </member>
+        <member name="P:Nelian.Forms.Button.Badge">
+            <summary>A small muted text after the label, e.g. a count ("Mods 151"). Empty = none.</summary>
         </member>
         <member name="P:Nelian.Forms.Button.IconSize">
             <summary>Icon size in px (default 16).</summary>
@@ -542,7 +551,7 @@
             <summary>Index among the items (footer items included, in schema order); -1 = none.</summary>
         </member>
         <member name="P:Nelian.Forms.NavigationView.Compact">
-            <summary>Rail look: icon over a small label (like the launcher's menu).</summary>
+            <summary>Rail look: icon over a small label.</summary>
         </member>
         <member name="T:Nelian.Forms.NavigationItem">
             <summary>One entry of a <see cref="T:Nelian.Forms.NavigationView"/>: icon (glyph or image path), text, optional badge.</summary>
@@ -1082,7 +1091,7 @@
         </member>
         <member name="T:Nelian.Forms.Hosting.UnixChrome">
             <summary>
-            "titleBar": "custom" on macOS and Linux (Windows: <see cref="T:Nelian.Forms.Hosting.WindowChrome"/>). Ported from the Nelian launcher.
+            "titleBar": "custom" on macOS and Linux (Windows: <see cref="T:Nelian.Forms.Hosting.WindowChrome"/>).
             <list type="bullet">
             <item>Linux: the window is created chromeless (<see cref="M:Nelian.Forms.Hosting.UnixChrome.WantChromeless"/>); moving and resizing go to the
             window manager through gtk_window_begin_move_drag / begin_resize_drag (X11 and Wayland). The page draws
@@ -1110,7 +1119,7 @@
         <member name="T:Nelian.Forms.Hosting.WindowChrome">
             <summary>
             "titleBar": "custom" on Windows: the native caption is removed while the resize borders, shadow,
-            snap and minimize/maximize animations stay (the Nelian launcher's technique). The page draws its own
+            snap and minimize/maximize animations stay. The page draws its own
             bar and starts moves/resizes with <see cref="M:Nelian.Forms.Hosting.WindowChrome.BeginDrag(System.IntPtr,System.Int32)"/>.
             </summary>
         </member>
@@ -1373,7 +1382,7 @@
             <summary>How a user control is checked where a form (or another user control) uses it.</summary>
         </member>
         <member name="T:Nelian.Forms.Schema.Ids">
-            <summary>Diagnostic ids. Keep in sync with docs/diagnostics.md.</summary>
+            <summary>Diagnostic ids. Listed in README.md, "Diagnostics".</summary>
         </member>
         <member name="F:Nelian.Forms.Schema.ControlInfo.UserControl">
             <summary>For a user control instance: its C# class (full name); otherwise null.</summary>

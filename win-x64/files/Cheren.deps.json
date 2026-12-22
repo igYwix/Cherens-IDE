@@ -7,10 +7,10 @@
   "targets": {
     ".NETCoreApp,Version=v8.0": {},
     ".NETCoreApp,Version=v8.0/win-x64": {
-      "Cheren/0.8.0": {
+      "Cheren/0.8.1": {
         "dependencies": {
-          "Nelian.Forms": "0.8.0",
-          "Nelian.Forms.Design": "0.8.0",
+          "Nelian.Forms": "0.8.3",
+          "Nelian.Forms.Design": "0.8.3",
           "Photino.NET": "4.0.16"
         },
         "runtime": {
@@ -67,32 +67,32 @@
           }
         }
       },
-      "Nelian.Forms/0.8.0": {
+      "Nelian.Forms/0.8.3": {
         "dependencies": {
           "Photino.NET": "4.0.16"
         },
         "runtime": {
           "Nelian.Forms.dll": {
-            "assemblyVersion": "0.8.0.0",
-            "fileVersion": "0.8.0.0"
+            "assemblyVersion": "0.8.3.0",
+            "fileVersion": "0.8.3.0"
           }
         }
       },
-      "Nelian.Forms.Design/0.8.0": {
+      "Nelian.Forms.Design/0.8.3": {
         "dependencies": {
           "Microsoft.CodeAnalysis.CSharp": "4.8.0"
         },
         "runtime": {
           "Nelian.Forms.Design.dll": {
-            "assemblyVersion": "0.8.0.0",
-            "fileVersion": "0.8.0.0"
+            "assemblyVersion": "0.8.3.0",
+            "fileVersion": "0.8.3.0"
           }
         }
       }
     }
   },
   "libraries": {
-    "Cheren/0.8.0": {
+    "Cheren/0.8.1": {
       "type": "project",
       "serviceable": false,
       "sha512": ""
@@ -125,12 +125,12 @@
       "path": "photino.net/4.0.16",
       "hashPath": "photino.net.4.0.16.nupkg.sha512"
     },
-    "Nelian.Forms/0.8.0": {
+    "Nelian.Forms/0.8.3": {
       "type": "project",
       "serviceable": false,
       "sha512": ""
     },
-    "Nelian.Forms.Design/0.8.0": {
+    "Nelian.Forms.Design/0.8.3": {
       "type": "project",
       "serviceable": false,
       "sha512": ""
