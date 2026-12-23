@@ -1,20 +1,20 @@
 {
-    "version":  "0.8.2",
+    "version":  "0.8.3",
     "platform":  "win-x64",
     "files":  [
                   {
                       "path":  "Cheren.deps.json",
-                      "sha1":  "80A53315316EA2D746DDCA8AD29D98A00DD3556B",
+                      "sha1":  "5886736AF6CD1D0511FB311499CFDAFBE971C613",
                       "size":  4203
                   },
                   {
                       "path":  "Cheren.dll",
-                      "sha1":  "E8BD2A0919550825D521CFD0EDE9FADD6ED65E00",
-                      "size":  6694912
+                      "sha1":  "51C346FF0B7D5534EF1EBD870E659AFD2D4D1ACC",
+                      "size":  6714880
                   },
                   {
                       "path":  "Cheren.exe",
-                      "sha1":  "B5D5986FE40A1009E6B0332C8202C3EFA8FA2A75",
+                      "sha1":  "52CDB8EA187CD41B81C17FF6590D5EAD64D15D38",
                       "size":  266240
                   },
                   {
@@ -29,12 +29,12 @@
                   },
                   {
                       "path":  "CherenSetup.exe",
-                      "sha1":  "2616C2667304F681EC9CA80E62A565C65ACC397B",
+                      "sha1":  "3F1EFA6596F23943DA80324AE7DD6DFB0F5FD138",
                       "size":  20989551
                   },
                   {
                       "path":  "feed/Nelian.Forms.0.8.3.nupkg",
-                      "sha1":  "4E8FCD66A6EDE5C9CFA41126B99D375C0F59E8F0",
+                      "sha1":  "1E1A1EA2B76B7C7C7C61A48FA83B9039A48FED49",
                       "size":  215220
                   },
                   {
@@ -91,6 +91,11 @@
                       "path":  "tr/Microsoft.CodeAnalysis.resources.dll",
                       "sha1":  "218BEE2352F1B1BFC55404AFD6CB85FCB5B0F090",
                       "size":  46752
+                  },
+                  {
+                      "path":  "updates.md",
+                      "sha1":  "343FF898634B174B81B3D6E5795D88D58369B6DF",
+                      "size":  1569
                   },
                   {
                       "path":  "WebView2Loader.dll",
