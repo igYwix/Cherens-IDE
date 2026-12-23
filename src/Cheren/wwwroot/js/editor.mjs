@@ -321,8 +321,9 @@ export class FormEditor {
   async save() {
     if (!this.doc.dirty) return true;
     try {
+      const state = this.doc.snapshot();
       await call('ws.write', { path: this.path, text: this.doc.serialize() });
-      this.doc.markSaved();
+      this.doc.markSaved(state);
       this.emit('saved');
       return true;
     } catch (e) {

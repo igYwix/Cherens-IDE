@@ -13,6 +13,7 @@
     ./tools/publish-update.ps1 -Updates ../Cherens-IDE-updates [-Push]
 
   The version is <Version> in Directory.Build.props: raise it before publishing, installed copies compare it.
+  updates.md needs a "## <version>" section: Cheren shows it as What's New after the update.
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Updates,
@@ -27,6 +28,9 @@ $Updates = (Resolve-Path $Updates).Path
 $NelianForms = (Resolve-Path $NelianForms).Path
 $version = ([xml](Get-Content (Join-Path $root 'Directory.Build.props'))).Project.PropertyGroup.Version
 if (-not $version) { throw 'No <Version> in Directory.Build.props' }
+if (-not (Select-String -Path (Join-Path $root 'updates.md') -Pattern "^## $([regex]::Escape($version))\s*$" -Quiet)) {
+    throw "updates.md has no '## $version' section (What's New)"
+}
 $out = Join-Path $root 'artifacts\publish'
 $app = Join-Path $out 'app'
 

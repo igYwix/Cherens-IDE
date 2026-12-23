@@ -151,6 +151,68 @@ internal sealed class CodeIntel
         return null;
     }
 
+    /// <summary>Where a name is declared. Control: the id to select when Path is a form's schema. Text: the file's contents.</summary>
+    public sealed record Place(string Path, int Line, int Column, int EndColumn, string? Control, string Text);
+
+    /// <summary>Go to definition: the project's own declarations; a control field leads to its form's schema. Library symbols: none.</summary>
+    public List<Place> Definition(string file, string text, int offset, IReadOnlyDictionary<string, string>? unsavedForms = null)
+    {
+        var (model, tree) = Model(file, text, unsavedForms);
+        var root = tree.GetRoot();
+        offset = Math.Clamp(offset, 0, text.Length);
+        var token = root.FindToken(offset);
+        if (!token.IsKind(SyntaxKind.IdentifierToken) && offset > 0) token = root.FindToken(offset - 1);   // just after the word
+        if (!token.IsKind(SyntaxKind.IdentifierToken) || token.Parent is not { } node || !token.Span.IntersectsWith(offset)) return new();
+
+        var info = model.GetSymbolInfo(node);
+        var symbol = info.Symbol ?? info.CandidateSymbols.FirstOrDefault() ?? model.GetDeclaredSymbol(node);
+        if (symbol is IAliasSymbol alias) symbol = alias.Target;
+        if (symbol is IMethodSymbol { ReducedFrom: { } reduced }) symbol = reduced;
+        if (symbol is null or INamespaceSymbol) return new();
+        symbol = symbol.OriginalDefinition;
+
+        var places = Written(symbol);
+        if (places.Count > 0 || !symbol.Locations.Any(l => l.IsInSource) || symbol.ContainingType is not { } owner) return places;
+        // Generated from a form: the control in its schema, else (InvokeHandler, a user control's constructor) the form's class.
+        return symbol is IFieldSymbol && ControlPlace(file, owner.ToDisplayString(), symbol.Name, unsavedForms) is { } c ? new() { c } : Written(owner);
+    }
+
+    /// <summary>The symbol's declarations in files on disk (not generated ones).</summary>
+    private static List<Place> Written(ISymbol symbol)
+    {
+        var list = new List<Place>();
+        foreach (var l in symbol.Locations)
+        {
+            if (l.SourceTree is not { } t || !Path.IsPathFullyQualified(t.FilePath) || !File.Exists(t.FilePath)) continue;
+            var span = l.GetLineSpan();
+            list.Add(new Place(t.FilePath, span.StartLinePosition.Line + 1, span.StartLinePosition.Character + 1, span.EndLinePosition.Character + 1, null, t.ToString()));
+        }
+        return list;
+    }
+
+    private static Place? ControlPlace(string file, string formClass, string id, IReadOnlyDictionary<string, string>? unsavedForms)
+    {
+        string dir = FindProjectDir(Path.GetFullPath(file)) ?? Path.GetDirectoryName(Path.GetFullPath(file))!;
+        foreach (var f in SourceFiles(dir, "*.pui.json"))
+        {
+            string? json = unsavedForms != null && unsavedForms.TryGetValue(f, out var u) ? u : ReadShared(f);
+            if (json == null) continue;
+            try
+            {
+                using var doc = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+                if (!Named(doc.RootElement, "form", formClass) && !Named(doc.RootElement, "userControl", formClass)) continue;
+            }
+            catch (JsonException) { continue; }
+            var m = System.Text.RegularExpressions.Regex.Match(json, "\"id\"\\s*:\\s*\"(" + System.Text.RegularExpressions.Regex.Escape(id) + ")\"");
+            var at = SourceText.From(json).Lines.GetLinePosition(m.Success ? m.Groups[1].Index : 0);
+            return new Place(f, at.Line + 1, at.Character + 1, at.Character + 1 + (m.Success ? id.Length : 0), id, json);
+        }
+        return null;
+
+        static bool Named(JsonElement e, string key, string name) =>
+            e.ValueKind == JsonValueKind.Object && e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() == name;
+    }
+
     // ------------------------------------------------------------------ compilation
 
     private (SemanticModel, SyntaxTree) Model(string file, string text, IReadOnlyDictionary<string, string>? unsavedForms)
@@ -163,7 +225,7 @@ internal sealed class CodeIntel
         foreach (var cs in SourceFiles(dir, "*.cs"))
         {
             if (string.Equals(cs, file, StringComparison.OrdinalIgnoreCase)) continue;
-            try { trees.Add(CSharpSyntaxTree.ParseText(SourceText.From(File.ReadAllText(cs)), Parse, cs)); } catch (IOException) { }
+            if (ReadShared(cs) is { } code) trees.Add(CSharpSyntaxTree.ParseText(SourceText.From(code), Parse, cs));
         }
         mine = CSharpSyntaxTree.ParseText(SourceText.From(text), Parse, file);
         trees.Add(mine);
@@ -395,7 +457,29 @@ internal sealed class CodeIntel
         public override string Path => path;
         public override SourceText? GetText(CancellationToken cancellationToken = default)
         {
-            try { return SourceText.From(text ?? File.ReadAllText(path)); } catch (IOException) { return null; }
+            return (text ?? ReadShared(path)) is { } s ? SourceText.From(s) : null;
+        }
+    }
+
+    /// <summary>
+    /// A file's text, or null. Doesn't block a save replacing the file, and waits out one in progress:
+    /// a form that fails to read would lose all its controls.
+    /// </summary>
+    internal static string? ReadShared(string path)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                using var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var r = new StreamReader(f);
+                return r.ReadToEnd();
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                if (attempt == 5 || !File.Exists(path)) return null;
+                Thread.Sleep(20);
+            }
         }
     }
 

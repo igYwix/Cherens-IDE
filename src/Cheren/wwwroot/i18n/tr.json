@@ -113,6 +113,11 @@
     "about": "Cheren hakkında",
     "aboutText": "Nelian.Forms için görsel form tasarımcısı. Formlar *.pui.json, kod partial sınıfta.",
     "k": {
+      "click": "tık",
+      "definition": "Tanıma git",
+      "tab": "Sıradaki sekmeye geç",
+      "mouse45": "Fare 4 / 5",
+      "backForward": "Önceki / sonraki yer",
       "undo": "Geri al / yinele",
       "clipboard": "Kopyala / kes / yapıştır / çoğalt",
       "nudge": "1 px kaydır",
@@ -350,7 +355,9 @@
     "output": "ÇIKTI",
     "noProblems": "Sorun yok.",
     "clear": "Temizle",
-    "hide": "Paneli gizle"
+    "hide": "Paneli gizle",
+    "copied": "{0} sorun kopyalandı.",
+    "copyFailed": "Kopyalanamadı."
   },
   "canvas": {
     "zoomIn": "Yakınlaştır (Ctrl+tekerlek)",
@@ -456,6 +463,8 @@
   },
   "update": {
     "check": "Güncellemeleri denetle…",
+    "whatsNew": "Yenilikler",
+    "noNotes": "Bu sürümün notları bulunamadı.",
     "title": "Güncelleme var",
     "text": "Cheren {0} çıktı (sendeki {1}). Şimdi güncellensin mi? Cheren kapanır, yalnızca değişen dosyaları günceller ve yeniden açılır.",
     "now": "Şimdi güncelle",

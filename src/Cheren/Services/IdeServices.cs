@@ -69,6 +69,8 @@ internal sealed class IdeServices
             return true;
         });
 
+        b.On("update.notes", _ => Updates.Notes());
+
         b.On("clip.read", _ => Clipboard.ReadText());
 
         b.On("settings.set", p =>
@@ -215,6 +217,11 @@ internal sealed class IdeServices
         {
             var (file, text, _, forms) = IntelArgs(p);
             return (object?)await Task.Run(() => _intel.Diagnostics(file, text, forms));
+        });
+        b.On("code.definition", async p =>
+        {
+            var (file, text, offset, forms) = IntelArgs(p);
+            return (object?)await Task.Run(() => _intel.Definition(file, text, offset, forms));
         });
         b.On("code.signature", async p =>
         {

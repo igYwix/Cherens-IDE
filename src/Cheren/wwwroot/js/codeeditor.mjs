@@ -4,6 +4,7 @@
 import { el, toast } from './ui.mjs';
 import { t, errorText, language } from './i18n.mjs';
 import { call } from './bridge.mjs';
+import { samePath } from './nav.mjs';
 
 const VS = 'vendor/monaco/vs';
 // The editor's worker (hashed name of the vendored 0.58.0 build; update when upgrading Monaco).
@@ -137,6 +138,40 @@ function registerIntel(monaco) {
       };
     },
   });
+  // Ctrl+click / F12. Monaco underlines a link only when it has the target's text: files without a tab get a hidden model.
+  const previews = new Map();   // uri → { model, place }
+  monaco.languages.registerDefinitionProvider('csharp', {
+    async provideDefinition(model, position) {
+      const args = intelArgs(model, position);
+      if (!args) return null;
+      let places;
+      try { places = await call('code.definition', args); } catch { return null; }
+      return (places || []).map(p => {
+        const here = samePath(p.path, args.path);
+        const uri = here ? model.uri : monaco.Uri.file(p.path);
+        if (!here) {
+          let target = monaco.editor.getModel(uri);
+          if (!target) target = monaco.editor.createModel(p.text, p.control ? 'plaintext' : 'csharp', uri);
+          else if (previews.get(uri.toString())?.model === target && target.getValue() !== p.text) target.setValue(p.text);
+          else if (!previews.has(uri.toString())) return { uri, range: new monaco.Range(p.line, p.column, p.line, p.endColumn) };
+          previews.set(uri.toString(), { model: target, place: p });
+        }
+        return { uri, range: new monaco.Range(p.line, p.column, p.line, p.endColumn) };
+      });
+    },
+  });
+  monaco.editor.registerEditorOpener({
+    openCodeEditor(source, uri, at) {
+      const from = intelFiles.get(source.getModel()?.uri.toString());
+      if (!from) return false;
+      from.app.recordPlace();
+      if (uri.toString() === source.getModel().uri.toString()) return false;   // same file: Monaco moves the caret
+      const path = previews.get(uri.toString())?.place.path || intelFiles.get(uri.toString())?.path || uri.fsPath;
+      const line = at?.startLineNumber ?? at?.lineNumber ?? 1, column = at?.startColumn ?? at?.column ?? 1;
+      from.app.openDefinition(path, line, column, previews.get(uri.toString())?.place.control);
+      return true;
+    },
+  });
   monaco.languages.registerSignatureHelpProvider('csharp', {
     signatureHelpTriggerCharacters: ['(', ','],
     signatureHelpRetriggerCharacters: [','],
@@ -206,7 +241,7 @@ export class CodeEditor {
     if (!this.editor) {
       try { await this.create(); }
       catch (e) { toast(t('code.loadFailed', errorText(e)), 'error', 8000); return; }
-    }
+    } else this.scheduleLive(0);   // forms may have changed in the designer (saved or not) while this tab was hidden
     this.editor.layout();
     this.editor.focus();
   }
@@ -242,6 +277,7 @@ export class CodeEditor {
       unicodeHighlight: { ambiguousCharacters: false },   // Turkish ı, ş... are not look-alikes here
       wordBasedSuggestions: 'off',   // Roslyn completions (code.complete)
       mouseWheelZoom: true,
+      gotoLocation: { alternativeDefinitionCommand: '' },   // on the declaration itself: stay
     });
     this.model.onDidChangeContent(() => { this.emit('doc'); this.scheduleLive(); });
     this.editor.onDidChangeCursorPosition(() => this.emit('cursor'));
@@ -312,11 +348,13 @@ export class CodeEditor {
   async runLive() {
     if (!this.model || !this.monaco) return;
     const version = this.model.getVersionId();
+    const run = this.liveRun = (this.liveRun || 0) + 1;
     const args = intelArgs(this.model, { lineNumber: 1, column: 1 });
     if (!args) return;
     let r;
     try { r = await call('code.diagnostics', args); } catch { return; }
     if (!this.model || this.model.getVersionId() !== version) return;   // typed meanwhile: the next run follows
+    if (run !== this.liveRun) return;   // a newer check (with newer forms) is on its way
     const S = this.monaco.MarkerSeverity;
     this.liveReady = true;
     this.issues = (r || []).map(m => ({ id: m.code, severity: m.severity, message: m.message, line: m.line, column: m.column }));

@@ -202,9 +202,10 @@ window.addEventListener('resize', closeMenu);
 
 /**
  * Content dialog. buttons: [{ label, kind: 'pri'|'dng'|'', value }]. Esc = cancel (value null).
+ * content: an element under the text. wide: a wider dialog.
  * field: { label, value, placeholder, validate(v) -> error text or '' } returns { button, value }.
  */
-export function dialog({ title, text, buttons, field, focus = 0 }) {
+export function dialog({ title, text, buttons, field, focus = 0, content = null, wide = false }) {
   return new Promise(resolve => {
     const scrim = el('div.scrim');
     let input = null, errEl = null;
@@ -217,7 +218,7 @@ export function dialog({ title, text, buttons, field, focus = 0 }) {
       document.removeEventListener('keydown', onKey, true);
       resolve({ button: button ? button.value : null, value: input ? input.value.trim() : null });
     };
-    const body = el('div.db', el('h3', title), text ? el('p', text) : null);
+    const body = el('div.db', el('h3', title), text ? el('p', text) : null, content);
     if (field) {
       input = el('input.in', { value: field.value || '', placeholder: field.placeholder || '', spellcheck: false });
       errEl = el('div.err');
@@ -225,7 +226,7 @@ export function dialog({ title, text, buttons, field, focus = 0 }) {
       body.append(el('div.fld', field.label ? el('label', field.label) : null, input, errEl));
     }
     const btns = buttons.map(b => el('button.btn' + (b.kind ? '.' + b.kind : ''), { onclick: () => done(b) }, b.label));
-    const dlg = el('div.dlg', { role: 'dialog', 'aria-modal': 'true' }, body, el('div.df', btns));
+    const dlg = el('div.dlg' + (wide ? '.wide' : ''), { role: 'dialog', 'aria-modal': 'true' }, body, el('div.df', btns));
     scrim.append(dlg);
     document.body.append(scrim);
     const onKey = e => {

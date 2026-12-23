@@ -71,6 +71,13 @@ internal static class Updates
         return new { installed = true, current, latest, available = latest != null && IsNewer(latest, current) };
     }
 
+    /// <summary>updates.md (what changed in each version; ships with every update), or null.</summary>
+    public static string? Notes()
+    {
+        try { return File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "updates.md")); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
     public static bool IsNewer(string latest, string current) =>
         Version.TryParse(latest, out var a) && Version.TryParse(current, out var b) ? a > b : !string.Equals(latest, current, StringComparison.OrdinalIgnoreCase);
 

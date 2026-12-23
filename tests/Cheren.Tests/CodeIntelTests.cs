@@ -62,6 +62,24 @@ public class CodeIntelTests
         Assert.Contains(items, i => i.Label == "label1");
     }
 
+    // A form being written at that moment is waited for, not treated as empty.
+    [Fact]
+    public async Task A_locked_file_is_read_when_it_is_released()
+    {
+        string file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(file, "form");
+            var hold = new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            var read = Task.Run(() => CodeIntel.ReadShared(file));
+            await Task.Delay(30);
+            hold.Dispose();
+            Assert.Equal("form", await read);
+        }
+        finally { File.Delete(file); }
+        Assert.Null(CodeIntel.ReadShared(file));
+    }
+
     [Fact]
     public void Live_diagnostics_follow_the_editor_text()
     {
@@ -76,6 +94,32 @@ public class CodeIntelTests
         var (_, uses, uOffset) = At("lblTitle.Text = \"x\";|");
         uses = uses.Remove(uOffset, 1);
         Assert.DoesNotContain(new CodeIntel().Diagnostics(file, uses), d => d.Code == "CS0103");
+    }
+
+    private static List<CodeIntel.Place> Define(string code)
+    {
+        var (file, text, offset) = At(code);
+        return new CodeIntel().Definition(file, text.Remove(offset, 1), offset);
+    }
+
+    [Fact]
+    public void Definition_of_a_method_a_type_and_a_control()
+    {
+        var method = Assert.Single(Define("__Pro|be();"));
+        Assert.EndsWith("MainForm.cs", method.Path);
+        Assert.Equal("__Probe", method.Text.Split('\n')[method.Line - 1][(method.Column - 1)..(method.EndColumn - 1)]);
+
+        Assert.Contains(Define("Main|Form f = null!;"), p => p.Path.EndsWith("MainForm.cs") && p.Control == null);
+        Assert.NotEmpty(Define("MainForm| f = null!;"));   // caret right after the word
+
+        // A generated field: the control in the form's schema.
+        var control = Assert.Single(Define("lblTit|le.Text = \"x\";"));
+        Assert.EndsWith("MainForm.pui.json", control.Path);
+        Assert.Equal("lblTitle", control.Control);
+        Assert.Contains("\"lblTitle\"", control.Text.Split('\n')[control.Line - 1]);
+
+        Assert.Empty(Define("Application.Ex|it();"));   // the library's: no source
+        Assert.Empty(Define("int x = 1|;"));
     }
 
     [Fact]

@@ -113,6 +113,11 @@
     "about": "About Cheren",
     "aboutText": "Visual form designer for Nelian.Forms. Forms live in *.pui.json, code in the partial class.",
     "k": {
+      "click": "click",
+      "definition": "Go to definition",
+      "tab": "Switch to that tab",
+      "mouse45": "Mouse 4 / 5",
+      "backForward": "Previous / next place",
       "undo": "Undo / redo",
       "clipboard": "Copy / cut / paste / duplicate",
       "nudge": "Nudge by 1 px",
@@ -350,7 +355,9 @@
     "output": "OUTPUT",
     "noProblems": "No problems.",
     "clear": "Clear",
-    "hide": "Hide Panel"
+    "hide": "Hide Panel",
+    "copied": "Problems copied: {0}",
+    "copyFailed": "Could not copy."
   },
   "canvas": {
     "zoomIn": "Zoom in (Ctrl+wheel)",
@@ -456,6 +463,8 @@
   },
   "update": {
     "check": "Check for updates…",
+    "whatsNew": "What's New",
+    "noNotes": "No release notes found.",
     "title": "Update available",
     "text": "Cheren {0} is available (you have {1}). Update now? Cheren closes, updates only the changed files and opens again.",
     "now": "Update now",

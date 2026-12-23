@@ -250,7 +250,10 @@ export class FormDocument {
     return true;
   }
 
-  markSaved() { this.saved = JSON.stringify(this.schema); this._emit('saved', {}); }
+  /** The state a save writes; pass it to markSaved, so edits made while the file was being written stay unsaved. */
+  snapshot() { return JSON.stringify(this.schema); }
+
+  markSaved(state = this.snapshot()) { this.saved = state; this._emit('saved', {}); }
 
   serialize() { return serialize(this.schema); }
 

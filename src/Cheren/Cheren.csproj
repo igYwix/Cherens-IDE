@@ -29,6 +29,8 @@
   <ItemGroup>
     <EmbeddedResource Include="wwwroot\**\*" LogicalName="www/%(RecursiveDir)%(Filename)%(Extension)" />
     <None Include="cheren.ico" CopyToOutputDirectory="PreserveNewest" />
+    <!-- What's New: shown once after an update. -->
+    <None Include="..\..\updates.md" Link="updates.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Cheren.Tests" />

@@ -1,8 +1,10 @@
 // Bottom panel: Problems (live schema checks + last build) and Output (dotnet build/run).
-import { el, icon } from './ui.mjs';
+import { el, icon, menu } from './ui.mjs';
 import { t } from './i18n.mjs';
 import { FORM } from './doc.mjs';
 import { fileName } from './editor.mjs';
+import { samePath } from './nav.mjs';
+import { pick, problemKey, problemText } from './problems.mjs';
 
 const MAX_OUTPUT = 4000;
 
@@ -15,7 +17,10 @@ export class BottomPanel {
     this.outputLines = [];
     this.tabProblems = el('button.ptab', { onclick: () => this.show('problems') });
     this.tabOutput = el('button.ptab', { onclick: () => this.show('output') });
-    this.list = el('div');
+    this.shown = [];               // problems in the list, in order
+    this.selected = new Set();     // their keys; survives the list being drawn again
+    this.anchor = null;            // where a Shift+click range starts
+    this.list = el('div.probs', { tabindex: 0, onkeydown: e => this.key(e) });
     this.output = el('pre#output');
     this.body = el('div.bb', this.list, this.output);
     host.append(el('div.bh', this.tabProblems, this.tabOutput, el('span', { style: { flex: 1 } }),
@@ -69,17 +74,61 @@ export class BottomPanel {
     this.app.statusProblems(probs);
 
     if (this.tab !== 'problems') return;
+    this.shown = probs;
+    const keys = new Set(probs.map(problemKey));
+    for (const k of this.selected) if (!keys.has(k)) this.selected.delete(k);
     this.list.textContent = '';
     if (!probs.length) { this.list.append(el('div.empty', t('panel.noProblems'))); return; }
     for (const p of probs) {
       const where = p.control && p.control !== FORM ? p.control : '';
-      this.list.append(el('div.prob.' + p.severity, { onclick: () => this.go(p), title: p.message },
+      this.list.append(el('div.prob.' + p.severity + (this.selected.has(problemKey(p)) ? '.on' : ''), { onclick: e => this.click(e, p), oncontextmenu: e => this.context(e, p), title: p.message },
         icon(p.severity === 'error' ? 'error' : p.severity === 'warning' ? 'warning' : 'info'),
         el('span.c', p.id),
         el('span.m', p.message),
         where ? el('span.w', where) : null,
         el('span.w', fileName(p.file) + ':' + p.line)));
     }
+  }
+
+  // ---------------------------------------------------------------- selection
+
+  /** Click opens the problem; Ctrl+click adds or removes it, Shift+click selects the range. */
+  click(e, p) {
+    const key = problemKey(p), mode = e.shiftKey ? 'range' : e.ctrlKey || e.metaKey ? 'toggle' : 'one';
+    this.selected = pick(this.shown.map(problemKey), this.selected, this.anchor, key, mode);
+    if (mode !== 'range' || this.anchor == null) this.anchor = key;
+    this.render();
+    if (mode === 'one') this.go(p); else this.list.focus({ preventScroll: true });
+  }
+
+  context(e, p) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!this.selected.has(problemKey(p))) { this.selected = new Set([problemKey(p)]); this.anchor = problemKey(p); this.render(); }
+    this.list.focus({ preventScroll: true });
+    menu([
+      { label: t('edit.copy'), key: 'Ctrl+C', icon: 'copy', run: () => this.copy() },
+      { label: t('edit.selectAll'), key: 'Ctrl+A', run: () => this.selectAll() },
+    ], { x: e.clientX, y: e.clientY });
+  }
+
+  key(e) {
+    const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+    if (ctrl && k === 'c') this.copy();
+    else if (ctrl && k === 'a') this.selectAll();
+    else if (e.key === 'Escape') { this.selected.clear(); this.render(); }
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  selectAll() { this.selected = new Set(this.shown.map(problemKey)); this.render(); }
+
+  async copy() {
+    const list = this.shown.filter(p => this.selected.has(problemKey(p)));
+    if (!list.length) return;
+    try { await navigator.clipboard.writeText(list.map(problemText).join('\r\n')); this.app.statusNote(t('panel.copied', list.length)); }
+    catch { this.app.statusNote(t('panel.copyFailed')); }
   }
 
   go(p) {
@@ -116,6 +165,4 @@ export class BottomPanel {
   }
 }
 
-export function samePath(a, b) {
-  return String(a).replace(/\\/g, '/').toLowerCase() === String(b).replace(/\\/g, '/').toLowerCase();
-}
+export { samePath };

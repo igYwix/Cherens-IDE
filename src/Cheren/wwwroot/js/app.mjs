@@ -10,6 +10,8 @@ import { Inspector } from './inspector.mjs';
 import { Explorer, Toolbox, Outline } from './sidebar.mjs';
 import { BottomPanel, samePath } from './panels.mjs';
 import { anchorPatches } from './layout.mjs';
+import { NavHistory } from './nav.mjs';
+import { parseNotes, inline, unseen } from './notes.mjs';
 
 const BINARY = /\.(png|jpe?g|gif|bmp|ico|icns|webp|tiff?|mp4|webm|mov|mp3|wav|ogg|ttf|otf|woff2?|exe|dll|pdb|so|dylib|zip|7z|rar|gz|tar|nupkg|snupkg|pdf|db|sqlite|bin)$/i;
 
@@ -22,6 +24,7 @@ class App {
     this.clipboard = null;
     this.running = null;         // 'running' | 'building' | null
     this.design = { grid: 8, margin: 12 };
+    this.nav = new NavHistory();
   }
 
   // ---------------------------------------------------------------- boot
@@ -33,6 +36,7 @@ class App {
     this.settings = info.settings || {};
     Object.assign(this.design, this.settings.design || {});
     await setLanguage(this.settings.language || 'en');
+    const usedBefore = !!(this.settings.recent?.length || this.settings.layout);   // before this start adds to them
 
     this.inspector = new Inspector(this, $('#insp'));
     this.explorer = new Explorer(this, $('#explorer'));
@@ -53,6 +57,7 @@ class App {
     const open = new URLSearchParams(location.search).get('open') || this.settings.lastWorkspace;
     if (open) await this.openWorkspace(open, true);
     else this.renderStart();
+    await this.whatsNew(usedBefore);
     // Installed copies: a newer version on the updates branch is offered once per start.
     if (this.settings.autoUpdate !== false) setTimeout(() => this.checkUpdates(false), 4000);
   }
@@ -177,6 +182,7 @@ class App {
   helpMenu() {
     return [
       { label: t('help.shortcuts'), run: () => this.shortcutsDialog() },
+      { label: t('update.whatsNew'), run: () => this.whatsNew(true, true) },
       { label: t('update.check'), run: () => this.checkUpdates(true) },
       { label: t('help.about'), run: () => dialog({ title: 'Cheren ' + (this.info.version || ''), text: t('help.aboutText'), buttons: [{ label: t('common.ok'), kind: 'pri', value: true }] }) },
     ];
@@ -319,7 +325,8 @@ class App {
   shortcutsDialog() {
     const rows = [['Ctrl+S', 'common.save'], ['Ctrl+Z / Ctrl+Y', 'help.k.undo'], ['Ctrl+C / X / V / D', 'help.k.clipboard'], ['Del', 'edit.delete'],
       ['← → ↑ ↓', 'help.k.nudge'], ['Shift + ← → ↑ ↓', 'help.k.nudgeGrid'], ['Alt + ← → ↑ ↓', 'help.k.resize'], ['Alt + ' + t('help.k.drag'), 'help.k.noSnap'],
-      ['Enter / ' + t('help.k.dblclick'), 'help.k.bind'], ['F2', 'edit.rename'], ['F5 / Shift+F5', 'help.k.run'], ['F7', 'editor.viewCode'], ['Ctrl+J', 'view.togglePanel'], ['Ctrl + ' + t('help.k.wheel'), 'help.k.zoom'], ['Esc', 'help.k.parent']];
+      ['Enter / ' + t('help.k.dblclick'), 'help.k.bind'], ['F2', 'edit.rename'], ['F5 / Shift+F5', 'help.k.run'], ['F7', 'editor.viewCode'],
+      ['Ctrl + ' + t('help.k.click') + ' / F12', 'help.k.definition'], ['Ctrl+1 … 9', 'help.k.tab'], [t('help.k.mouse45'), 'help.k.backForward'], ['Ctrl+J', 'view.togglePanel'], ['Ctrl + ' + t('help.k.wheel'), 'help.k.zoom'], ['Esc', 'help.k.parent']];
     const scrim = el('div.scrim', { onclick: e => { if (e.target === scrim) scrim.remove(); } });
     scrim.append(el('div.dlg', { style: { width: '520px' } }, el('div.db', el('h3', t('help.shortcuts')),
       el('div', rows.map(([k, d]) => el('div.prop', el('label', { style: { fontFamily: 'var(--mono)', color: 'var(--fg)' } }, k), el('span', t(d)))))),
@@ -580,6 +587,7 @@ class App {
 
   activate(ed) {
     if (this.active === ed) return;
+    if (ed && this.active && !this.navigating) this.recordPlace();
     this.active?.hide();
     this.active = ed;
     $('#start').classList.toggle('hidden', !!ed);
@@ -594,6 +602,34 @@ class App {
     this.buildChrome();
     this.renderStatus();
     this.panel.render();
+  }
+
+  // ---------------------------------------------------------------- back / forward
+
+  /** Where the user is: the active tab and, in code, the caret. */
+  place() {
+    const ed = this.active;
+    return ed ? { path: ed.path, ...(ed.isCode ? ed.cursor : null) } : null;
+  }
+
+  /** Call before a jump, so Back returns here. */
+  recordPlace() { this.nav.record(this.place()); }
+
+  /** Back (-1) or forward (1), through tabs that are still open. */
+  navigate(dir) {
+    const place = this.nav.go(dir, this.place(), p => this.editors.has(p.path));
+    if (!place) return;
+    const ed = this.editors.get(place.path);
+    this.navigating = true;
+    try { this.activate(ed); } finally { this.navigating = false; }
+    if (ed.isCode && place.line) ed.goto(place.line, place.column);
+  }
+
+  /** Go to definition, in another file: code at its line, a control selected in the designer. */
+  async openDefinition(path, line, column, control) {
+    if (!control) { await this.openCode(path, line, column); return; }
+    const ed = await this.openForm(this.findForm(path) || { path, name: fileName(path).replace(/\.pui\.json$/i, '') });
+    if (ed?.doc.get(control)) ed.select([control]);
   }
 
   onEditor(what, ed) {
@@ -926,9 +962,37 @@ class App {
     catch (e) { toast(errorText(e), 'error', 8000); }
   }
 
+  /** What's New (updates.md): once after an update, or every version from Help. Resolves when closed. */
+  async whatsNew(usedBefore, all = false) {
+    const current = this.info.version, last = this.settings.lastVersion;
+    if (!all && last === current) return;
+    let notes = [];
+    try { notes = parseNotes(await call('update.notes'), language()); } catch { }
+    if (!all) {
+      this.persist('lastVersion', current);
+      notes = unseen(notes, current, last, usedBefore);
+      if (!notes.length) return;
+    } else if (!notes.length) { toast(t('update.noNotes'), 'info'); return; }
+    await dialog({
+      title: t('update.whatsNew'),
+      wide: true,
+      content: el('div.notes', notes.map(n => [el('h4', 'Cheren ' + n.version),
+        el('ul', n.items.map(i => el('li', inline(i).map(s => s.kind ? el(s.kind, s.text) : s.text))))]).flat()),
+      buttons: [{ label: t('common.ok'), kind: 'pri', value: true }],
+    });
+  }
+
   // ---------------------------------------------------------------- keys
 
   wireKeys() {
+    // Mouse 4 / 5. The browser would leave the page on them: both events are taken, wherever the pointer is.
+    for (const type of ['mousedown', 'mouseup', 'auxclick'])
+      window.addEventListener(type, e => {
+        if (e.button !== 3 && e.button !== 4) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (type === 'mouseup' && !document.querySelector('.scrim')) this.navigate(e.button === 3 ? -1 : 1);
+      }, true);
     document.addEventListener('keydown', e => {
       if (document.querySelector('.scrim')) return;
       const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
@@ -936,7 +1000,15 @@ class App {
       const ed = this.active;
       const handled = () => { e.preventDefault(); e.stopPropagation(); };
 
-      if ((ctrl && k === 'r') || e.key === 'BrowserBack' || (e.altKey && e.key === 'ArrowLeft' && !typing)) { handled(); return; }
+      if (e.key === 'BrowserBack' || e.key === 'BrowserForward') { handled(); this.navigate(e.key === 'BrowserBack' ? -1 : 1); return; }
+      const digit = ctrl && !e.altKey && !e.shiftKey && /^(?:Digit|Numpad)([1-9])$/.exec(e.code);   // Ctrl+Alt is AltGr
+      if (digit) {
+        handled();
+        const tab = this.editors.get(this.order[digit[1] - 1]);
+        if (tab) this.activate(tab);
+        return;
+      }
+      if ((ctrl && k === 'r') || (e.altKey && e.key === 'ArrowLeft' && !typing)) { handled(); return; }
       if (ctrl && k === 's') { handled(); e.shiftKey ? this.saveAll() : this.save(); return; }
       if (ctrl && k === 'o') { handled(); this.pickWorkspace(); return; }
       if (ctrl && k === 'n') { handled(); e.shiftKey ? this.newProject() : this.newForm(); return; }
